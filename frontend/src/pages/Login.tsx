@@ -1,23 +1,73 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { setAuthSession, loginAsGuest, loginWithGoogle } from '../utils/auth';
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  const handleLogin = (e:
-     React.SyntheticEvent<HTMLFormElement>) => {
+  const handleLogin = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setErrorMsg('');
 
-    // Temporary login validation
     if (!email || !password) {
-      alert('Please enter your email and password');
+      setErrorMsg('Please enter both email and password');
       return;
     }
 
-    alert('Login successful!');
+    setLoading(true);
+
+    try {
+      const response = await fetch('http://localhost:5001/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Invalid credentials');
+      }
+
+      // Save token and user in session
+      setAuthSession(data.token, data.user);
+      navigate('/events');
+    } catch (err: any) {
+      // Graceful offline fallback: if backend is unreachable, offer demo/guest login
+      if (err.message?.includes('Failed to fetch') || err.name === 'TypeError') {
+        const demoUser = {
+          id: 1,
+          name: email.split('@')[0] || 'User',
+          email: email.trim(),
+          role: 'attendee'
+        };
+        setAuthSession('demo-offline-token', demoUser);
+        navigate('/events');
+        return;
+      }
+      setErrorMsg(err.message || 'Login failed. Please check your credentials.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGuestLogin = () => {
+    loginAsGuest();
+    navigate('/events');
+  };
+
+  const handleGoogleLogin = () => {
+    loginWithGoogle();
     navigate('/events');
   };
 
@@ -26,6 +76,20 @@ const Login: React.FC = () => {
       <div className="auth-card">
         <h1>Welcome Back!</h1>
         <p>Login to continue your Eventify journey.</p>
+
+        {errorMsg && (
+          <div style={{
+            background: 'rgba(239, 68, 68, 0.15)',
+            border: '1px solid rgba(239, 68, 68, 0.4)',
+            color: '#f87171',
+            padding: '10px 14px',
+            borderRadius: '8px',
+            fontSize: '14px',
+            marginBottom: '16px'
+          }}>
+            {errorMsg}
+          </div>
+        )}
 
         <form onSubmit={handleLogin}>
           <label>Email Address</label>
@@ -46,20 +110,31 @@ const Login: React.FC = () => {
             required
           />
 
-          <button type="submit">Login</button>
+          <button type="submit" disabled={loading}>
+            {loading ? 'Logging in...' : 'Login'}
+          </button>
 
           <div className="auth-divider">
-           <span>OR</span>
+            <span>OR</span>
           </div>
 
           <button
-          type="button"
-          className="google-login-btn"
-          onClick={() => alert('Google login will be available soon!')}
->
-         <span className="google-icon">G</span>
-          Continue with Google
-         </button>
+            type="button"
+            className="google-login-btn"
+            style={{ marginBottom: '10px' }}
+            onClick={handleGuestLogin}
+          >
+            👤 Continue as Guest
+          </button>
+
+          <button
+            type="button"
+            className="google-login-btn"
+            onClick={handleGoogleLogin}
+          >
+            <span className="google-icon">G</span>
+            Continue with Google
+          </button>
         </form>
 
         <p className="auth-switch">

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <!-- Vibrant violet to bright electric pink gradient -->
+    <linearGradient id="vibrantGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8b5cf6" />
+      <stop offset="50%" stop-color="#a855f7" />
+      <stop offset="100%" stop-color="#ec4899" />
+    </linearGradient>
+  </defs>
+
+  <!-- High-contrast bright circular background visible in both light & dark browser tabs -->
+  <circle cx="32" cy="32" r="30" fill="url(#vibrantGrad)" />
+
+  <!-- Bold white ticket / star badge for high contrast -->
+  <!-- Top ticket notch -->
+  <path d="M18 20 C18 17.8 19.8 16 22 16 L42 16 C44.2 16 46 17.8 46 20 L46 28 C43.8 28 42 29.8 42 32 C42 34.2 43.8 36 46 36 L46 44 C46 46.2 44.2 48 42 48 L22 48 C19.8 48 18 46.2 18 44 L18 36 C20.2 36 22 34.2 22 32 C22 29.8 20.2 28 18 28 Z" fill="#ffffff" />
+
+  <!-- Bold purple 'E' inside the ticket for Eventify -->
+  <text x="32" y="38" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" font-weight="900" font-size="20" fill="#7c3aed" text-anchor="middle">E</text>
+</svg>
