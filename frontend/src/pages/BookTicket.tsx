@@ -61,7 +61,7 @@ function BookTicket() {
 
     alert('Your booking has been confirmed!');
 
-    navigate('/booking-confirmation', {
+    navigate('/payment', {
         state:{ booking },
     });
   };

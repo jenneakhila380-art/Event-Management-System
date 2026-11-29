@@ -1,0 +1,222 @@
+/* Admin Dashboard */
+
+.admin-dashboard {
+  min-height: 80vh;
+  padding: 40px 6%;
+  background: #f5f7fb;
+}
+
+.admin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 35px;
+}
+
+.admin-header h1 {
+  color: #222;
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+
+.admin-header p {
+  color: #666;
+}
+
+.admin-header button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  background: #6c63ff;
+  color: white;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 25px;
+  margin-bottom: 40px;
+}
+
+.admin-stat-card {
+  background: white;
+  padding: 30px;
+  border-radius: 14px;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.06);
+}
+
+.admin-stat-card h3 {
+  color: #666;
+  font-size: 16px;
+  margin-bottom: 15px;
+}
+
+.admin-stat-card p {
+  color: #6c63ff;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.admin-actions {
+  background: white;
+  padding: 30px;
+  border-radius: 14px;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.06);
+}
+
+.admin-actions h2 {
+  color: #222;
+  margin-bottom: 20px;
+}
+
+.admin-actions button {
+  padding: 14px 22px;
+  border: none;
+  border-radius: 8px;
+  background: #6c63ff;
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-actions button:hover,
+.admin-header button:hover {
+  background: #574de0;
+}
+
+.admin-actions p {
+  margin-top: 20px;
+  color: #666;
+}
+
+@media (max-width: 768px) {
+  .admin-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .admin-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-dashboard {
+    padding: 25px 5%;
+  }
+}
+/* Add Event Page */
+
+.add-event-page {
+  min-height: 80vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px 20px;
+  background: #f5f7fb;
+}
+
+.add-event-card {
+  width: 100%;
+  max-width: 650px;
+  padding: 35px;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+}
+
+.add-event-card h1 {
+  text-align: center;
+  color: #222;
+  margin-bottom: 10px;
+}
+
+.add-event-card > p {
+  text-align: center;
+  color: #666;
+  margin-bottom: 30px;
+}
+
+.add-event-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.add-event-card label {
+  color: #333;
+  font-weight: 600;
+  margin-top: 8px;
+}
+
+.add-event-card input,
+.add-event-card textarea {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 15px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.add-event-card input:focus,
+.add-event-card textarea:focus {
+  border-color: #6c63ff;
+  box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.1);
+}
+
+.add-event-card textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.add-event-card button {
+  padding: 14px;
+  margin-top: 15px;
+  border: none;
+  border-radius: 8px;
+  background: #6c63ff;
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.add-event-card button:hover {
+  background: #574de0;
+}
+
+.add-event-card .back-button {
+  width: 100%;
+  background: #e9e9f0;
+  color: #333;
+  margin-top: 15px;
+}
+
+.add-event-card .back-button:hover {
+  background: #dcdce6;
+}
+
+@media (max-width: 600px) {
+  .add-event-card {
+    padding: 22px;
+  }
+
+  .add-event-card h1 {
+    font-size: 26px;
+  }
+}
+.admin-layout {
+  display: flex;
+  min-height: 100vh;
+  background: #f1f5f9;
+}
+
+.admin-dashboard {
+  flex: 1;
+  min-width: 0;
+  padding: 30px;
+}

@@ -315,3 +315,101 @@
   background: #eee9ff;
   color: #5b3cc4;
 }
+/* Payment Page */
+
+.payment-page {
+  min-height: 80vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px 20px;
+  background: #f5f7fb;
+}
+
+.payment-card {
+  width: 100%;
+  max-width: 550px;
+  background: #ffffff;
+  padding: 35px;
+  border-radius: 16px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+}
+
+.payment-card h1 {
+  text-align: center;
+  color: #222;
+  margin-bottom: 10px;
+}
+
+.payment-card > p {
+  text-align: center;
+  color: #666;
+  margin-bottom: 25px;
+}
+
+.payment-summary {
+  background: #f8f9fc;
+  padding: 20px;
+  border-radius: 10px;
+  margin-bottom: 25px;
+}
+
+.payment-summary p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0;
+  color: #444;
+}
+
+.payment-card h3 {
+  margin-bottom: 15px;
+  color: #222;
+}
+
+.payment-card label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  cursor: pointer;
+  color: #333;
+  transition: 0.2s;
+}
+
+.payment-card label:hover {
+  border-color: #6c63ff;
+  background: #f8f7ff;
+}
+
+.payment-card input[type="radio"] {
+  accent-color: #6c63ff;
+  width: 18px;
+  height: 18px;
+}
+
+.payment-card button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 20px;
+  border: none;
+  border-radius: 8px;
+  background: #6c63ff;
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.payment-card button:hover {
+  background: #574de0;
+  transform: translateY(-2px);
+}
+
+.payment-page button {
+  cursor: pointer;
+}

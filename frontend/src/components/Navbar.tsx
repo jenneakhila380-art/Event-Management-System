@@ -31,6 +31,7 @@ export const Navbar: React.FC = () => {
         </a>
       </nav>
       <div className="nav-buttons">
+        <Link to="/admin" onClick={closeMenu}> Admin</Link>
   <Link to="/login" className="login-btn" onClick={closeMenu}>
     Login
   </Link>
