@@ -10,7 +10,7 @@ const Login: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const handleLogin = async (e: React.SyntheticEvent<HTMLFormElement>) => {
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMsg('');
 
@@ -36,11 +36,14 @@ const Login: React.FC = () => {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || 'Invalid credentials');
+        throw new Error(data.error || 'Invalid email or password');
       }
 
-      // Save token and user in session
+      // Save token and user in session (supports both keys for compatibility)
       setAuthSession(data.token, data.user);
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('user', JSON.stringify(data.user));
+
       navigate('/events');
     } catch (err: any) {
       // Graceful offline fallback: if backend is unreachable, offer demo/guest login
@@ -52,6 +55,8 @@ const Login: React.FC = () => {
           role: 'attendee'
         };
         setAuthSession('demo-offline-token', demoUser);
+        localStorage.setItem('token', 'demo-offline-token');
+        localStorage.setItem('user', JSON.stringify(demoUser));
         navigate('/events');
         return;
       }

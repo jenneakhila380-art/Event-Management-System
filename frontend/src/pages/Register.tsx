@@ -51,6 +51,9 @@ const Register: React.FC = () => {
 
       // Save token and user in session
       setAuthSession(data.token, data.user);
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('user', JSON.stringify(data.user));
+
       navigate('/events');
     } catch (err: any) {
       if (err.message?.includes('Failed to fetch') || err.name === 'TypeError') {
@@ -61,6 +64,8 @@ const Register: React.FC = () => {
           role: role
         };
         setAuthSession('demo-offline-token', demoUser);
+        localStorage.setItem('token', 'demo-offline-token');
+        localStorage.setItem('user', JSON.stringify(demoUser));
         navigate('/events');
         return;
       }
