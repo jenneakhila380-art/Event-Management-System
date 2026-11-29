@@ -1,20 +1,55 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { INITIAL_EVENTS } from '../data/mockEvents';
+import { EventItem } from '../types/event';
+import { getAuthUser } from '../utils/auth';
 import '../styles/booking.css';
 
 function BookTicket() {
   const { eventId } = useParams();
   const navigate = useNavigate();
 
-  const event = INITIAL_EVENTS.find(
-    (item) => String(item.id) === String(eventId)
-  );
+  const [event, setEvent] = useState<EventItem | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
   const [quantity, setQuantity] = useState(1);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+
+  const currentUser = getAuthUser();
+
+  useEffect(() => {
+    if (currentUser) {
+      setName(currentUser.name);
+      setEmail(currentUser.email);
+    }
+
+    // Try fetching event from backend API first
+    fetch(`http://localhost:5001/api/events/${eventId}`)
+      .then((res) => {
+        if (!res.ok) throw new Error('Not found in DB');
+        return res.json();
+      })
+      .then((data) => {
+        setEvent(data);
+        setLoading(false);
+      })
+      .catch(() => {
+        const found = INITIAL_EVENTS.find((item) => String(item.id) === String(eventId));
+        setEvent(found || null);
+        setLoading(false);
+      });
+  }, [eventId]);
+
+  if (loading) {
+    return (
+      <div className="booking-container" style={{ textAlign: 'center', padding: '60px 20px' }}>
+        <h2>Loading event details...</h2>
+      </div>
+    );
+  }
 
   if (!event) {
     return (
@@ -30,39 +65,76 @@ function BookTicket() {
   const ticketPrice = Number(event.price);
   const totalPrice = ticketPrice * quantity;
 
-  const handleBooking = (e: React.FormEvent) => {
+  const handleBooking = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitting(true);
 
-    const booking = {
-      bookingId: Date.now(),
-      eventId: event.id,
-      eventTitle: event.title,
-      eventDate: event.event_date,
-      eventLocation: event.location,
-      ticketPrice,
+    const bookingPayload = {
+      event_id: event.id,
+      attendee_name: name.trim(),
+      attendee_email: email.trim(),
+      phone: phone.trim(),
       quantity,
-      totalPrice,
-      attendeeName: name,
-      attendeeEmail: email,
-      attendeePhone: phone,
-      bookingDate: new Date().toISOString(),
+      total_price: totalPrice,
+      user_id: currentUser?.id || null
     };
 
-    const existingBookings = JSON.parse(
-      localStorage.getItem('myBookings') || '[]'
-    );
+    let confirmedBooking: any = null;
 
-    existingBookings.push(booking);
+    try {
+      const response = await fetch('http://localhost:5001/api/registrations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(bookingPayload)
+      });
 
-    localStorage.setItem(
-      'myBookings',
-      JSON.stringify(existingBookings)
-    );
+      if (response.ok) {
+        const data = await response.json();
+        confirmedBooking = {
+          bookingId: data.booking.id,
+          eventId: event.id,
+          eventTitle: event.title,
+          eventDate: event.event_date,
+          eventLocation: event.location,
+          ticketPrice,
+          quantity,
+          totalPrice,
+          attendeeName: name,
+          attendeeEmail: email,
+          attendeePhone: phone,
+          bookingDate: data.booking.created_at,
+        };
+      }
+    } catch {
+      // Fallback: Continue offline gracefully
+    }
 
-    alert('Your booking has been confirmed!');
+    if (!confirmedBooking) {
+      confirmedBooking = {
+        bookingId: Date.now(),
+        eventId: event.id,
+        eventTitle: event.title,
+        eventDate: event.event_date,
+        eventLocation: event.location,
+        ticketPrice,
+        quantity,
+        totalPrice,
+        attendeeName: name,
+        attendeeEmail: email,
+        attendeePhone: phone,
+        bookingDate: new Date().toISOString(),
+      };
+    }
+
+    // Keep localStorage in sync as well
+    const existingBookings = JSON.parse(localStorage.getItem('myBookings') || '[]');
+    existingBookings.unshift(confirmedBooking);
+    localStorage.setItem('myBookings', JSON.stringify(existingBookings));
+
+    setSubmitting(false);
 
     navigate('/payment', {
-        state:{ booking },
+        state:{ booking: confirmedBooking },
     });
   };
 
@@ -90,7 +162,7 @@ function BookTicket() {
           </p>
 
           <div className="ticket-price">
-            ₹{ticketPrice} <span>per ticket</span>
+            {ticketPrice === 0 ? 'Free' : `₹${ticketPrice}`} <span>per ticket</span>
           </div>
         </div>
 
@@ -124,25 +196,24 @@ function BookTicket() {
             required
           />
 
-          <label>Number of Tickets</label>
-          <select
+          <label>Ticket Quantity</label>
+          <input
+            type="number"
+            min="1"
+            max="10"
             value={quantity}
             onChange={(e) => setQuantity(Number(e.target.value))}
-          >
-            {[1, 2, 3, 4, 5].map((number) => (
-              <option key={number} value={number}>
-                {number} Ticket{number > 1 ? 's' : ''}
-              </option>
-            ))}
-          </select>
+            required
+          />
 
-          <div className="booking-total">
-            <span>Total Amount</span>
-            <strong>₹{totalPrice}</strong>
+          <div className="price-summary">
+            <p>
+              Total Amount: <span>{totalPrice === 0 ? 'Free' : `₹${totalPrice}`}</span>
+            </p>
           </div>
 
-          <button type="submit" className="confirm-booking-btn">
-            Confirm Booking
+          <button type="submit" disabled={submitting}>
+            {submitting ? 'Confirming...' : 'Confirm Booking'}
           </button>
         </form>
       </div>

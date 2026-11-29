@@ -1,12 +1,29 @@
-import React, { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { getAuthUser, clearAuthSession, AuthUser } from '../utils/auth';
 
 export const Navbar: React.FC = () => {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [user, setUser] = useState<AuthUser | null>(getAuthUser());
   const location = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const handleAuthChange = () => {
+      setUser(getAuthUser());
+    };
+    window.addEventListener('authChange', handleAuthChange);
+    return () => window.removeEventListener('authChange', handleAuthChange);
+  }, []);
 
   const toggleMenu = () => setMenuOpen(!menuOpen);
   const closeMenu = () => setMenuOpen(false);
+
+  const handleLogout = () => {
+    clearAuthSession();
+    closeMenu();
+    navigate('/login');
+  };
 
   const isExplore = location.pathname === '/events';
 
@@ -23,6 +40,15 @@ export const Navbar: React.FC = () => {
         <Link to="/events" className={isExplore ? 'active' : ''} onClick={closeMenu}>
           Explore Events
         </Link>
+        {user && (
+          <Link
+            to="/my-bookings"
+            className={location.pathname === '/my-bookings' ? 'active' : ''}
+            onClick={closeMenu}
+          >
+            My Bookings
+          </Link>
+        )}
         <a href={isExplore ? "/#categories" : "#categories"} onClick={closeMenu}>
           Categories
         </a>
@@ -30,18 +56,37 @@ export const Navbar: React.FC = () => {
           About
         </a>
       </nav>
+
       <div className="nav-buttons">
         <Link to="/admin" onClick={closeMenu}> Admin</Link>
   <Link to="/login" className="login-btn" onClick={closeMenu}>
     Login
   </Link>
+        {user ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <span style={{ fontSize: '14px', color: '#cbd5e1' }}>
+              Hi, <strong style={{ color: '#c084fc' }}>{user.name.split(' ')[0]}</strong>
+            </span>
+            <button
+              onClick={handleLogout}
+              className="login-btn"
+              style={{ cursor: 'pointer', padding: '6px 14px' }}
+            >
+              Logout
+            </button>
+          </div>
+        ) : (
+          <>
+            <Link to="/login" className="login-btn" onClick={closeMenu}>
+              Login
+            </Link>
+            <Link to="/register" className="signup-btn" onClick={closeMenu}>
+              Get Started
+            </Link>
+          </>
+        )}
+      </div>
 
-  <Link to="/register" className="signup-btn" onClick={closeMenu}>
-    Get Started
-  </Link>
-</div>
-
-      
       <button className="menu-btn" id="menuBtn" onClick={toggleMenu} aria-label="Toggle Navigation">
         {menuOpen ? '✕' : '☰'}
       </button>

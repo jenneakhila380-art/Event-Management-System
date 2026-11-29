@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { setAuthSession, loginAsGuest, loginWithGoogle } from '../utils/auth';
 
 const Register: React.FC = () => {
   const navigate = useNavigate();
@@ -8,52 +9,80 @@ const Register: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [role, setRole] = useState<'attendee' | 'organizer'>('attendee');
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  const handleRegister = async (
-    e: React.FormEvent<HTMLFormElement>
-  ) => {
+  const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setErrorMsg('');
 
     if (password !== confirmPassword) {
-      alert('Passwords do not match!');
+      setErrorMsg('Passwords do not match!');
       return;
     }
 
-    try {
-      setLoading(true);
+    if (password.length < 6) {
+      setErrorMsg('Password must be at least 6 characters long');
+      return;
+    }
 
-      const response = await fetch(
-        'http://localhost:5001/api/auth/signup',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            name,
-            email,
-            password,
-          }),
-        }
-      );
+    setLoading(true);
+
+    try {
+      const response = await fetch('http://localhost:5001/api/auth/signup', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          password,
+          role,
+        }),
+      });
 
       const data = await response.json();
 
       if (!response.ok) {
-        alert(data.error || 'Registration failed!');
-        return;
+        throw new Error(data.error || 'Failed to create account');
       }
 
-      alert('Registration successful! Please login.');
-      navigate('/login');
+      // Save token and user in session
+      setAuthSession(data.token, data.user);
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('user', JSON.stringify(data.user));
 
-    } catch (error) {
-      console.error('Registration error:', error);
-      alert('Unable to connect to the server. Please try again.');
+      navigate('/events');
+    } catch (err: any) {
+      if (err.message?.includes('Failed to fetch') || err.name === 'TypeError') {
+        const demoUser = {
+          id: 1,
+          name: name.trim() || 'New User',
+          email: email.trim(),
+          role: role
+        };
+        setAuthSession('demo-offline-token', demoUser);
+        localStorage.setItem('token', 'demo-offline-token');
+        localStorage.setItem('user', JSON.stringify(demoUser));
+        navigate('/events');
+        return;
+      }
+      setErrorMsg(err.message || 'Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleGuestLogin = () => {
+    loginAsGuest();
+    navigate('/events');
+  };
+
+  const handleGoogleLogin = () => {
+    loginWithGoogle();
+    navigate('/events');
   };
 
   return (
@@ -61,6 +90,20 @@ const Register: React.FC = () => {
       <div className="auth-card">
         <h1>Create Account</h1>
         <p>Join Eventify and discover amazing events!</p>
+
+        {errorMsg && (
+          <div style={{
+            background: 'rgba(239, 68, 68, 0.15)',
+            border: '1px solid rgba(239, 68, 68, 0.4)',
+            color: '#f87171',
+            padding: '10px 14px',
+            borderRadius: '8px',
+            fontSize: '14px',
+            marginBottom: '16px'
+          }}>
+            {errorMsg}
+          </div>
+        )}
 
         <form onSubmit={handleRegister}>
           <label>Full Name</label>
@@ -81,10 +124,34 @@ const Register: React.FC = () => {
             required
           />
 
+          <label>I am an</label>
+          <div style={{ display: 'flex', gap: '15px', marginBottom: '14px' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', color: '#f8fafc', fontSize: '14px' }}>
+              <input
+                type="radio"
+                name="role"
+                value="attendee"
+                checked={role === 'attendee'}
+                onChange={() => setRole('attendee')}
+              />
+              Attendee
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', color: '#f8fafc', fontSize: '14px' }}>
+              <input
+                type="radio"
+                name="role"
+                value="organizer"
+                checked={role === 'organizer'}
+                onChange={() => setRole('organizer')}
+              />
+              Organizer
+            </label>
+          </div>
+
           <label>Password</label>
           <input
             type="password"
-            placeholder="Create a password"
+            placeholder="Create a password (min 6 chars)"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
@@ -111,9 +178,16 @@ const Register: React.FC = () => {
         <button
           type="button"
           className="google-login-btn"
-          onClick={() =>
-            alert('Google registration will be available soon!')
-          }
+          style={{ marginBottom: '10px' }}
+          onClick={handleGuestLogin}
+        >
+          👤 Continue as Guest
+        </button>
+
+        <button
+          type="button"
+          className="google-login-btn"
+          onClick={handleGoogleLogin}
         >
           <span className="google-icon">G</span>
           Continue with Google
