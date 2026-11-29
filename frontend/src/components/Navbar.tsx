@@ -40,6 +40,15 @@ export const Navbar: React.FC = () => {
         <Link to="/events" className={isExplore ? 'active' : ''} onClick={closeMenu}>
           Explore Events
         </Link>
+        {user && (
+          <Link
+            to="/my-bookings"
+            className={location.pathname === '/my-bookings' ? 'active' : ''}
+            onClick={closeMenu}
+          >
+            My Bookings
+          </Link>
+        )}
         <a href={isExplore ? "/#categories" : "#categories"} onClick={closeMenu}>
           Categories
         </a>

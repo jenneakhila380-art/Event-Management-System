@@ -33,8 +33,15 @@ export async function initDb() {
       user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
       attendee_name VARCHAR(100) NOT NULL,
       attendee_email VARCHAR(150) NOT NULL,
+      phone VARCHAR(50),
+      quantity INTEGER DEFAULT 1,
+      total_price NUMERIC(10, 2) DEFAULT 0.00,
       created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     );
+
+    ALTER TABLE registrations ADD COLUMN IF NOT EXISTS phone VARCHAR(50);
+    ALTER TABLE registrations ADD COLUMN IF NOT EXISTS quantity INTEGER DEFAULT 1;
+    ALTER TABLE registrations ADD COLUMN IF NOT EXISTS total_price NUMERIC(10, 2) DEFAULT 0.00;
   `);
 
   console.log('Tables verified.');
