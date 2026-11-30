@@ -1,7 +1,7 @@
 import React from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 
-import { Navbar } from './components/Navbar';
+import  Navbar  from './components/Navbar';
 import { Footer } from './components/Footer';
 
 import { Home } from './pages/Home';
@@ -28,7 +28,7 @@ import BecomeOrganizer from './pages/BecomeOrganizer';
 import OrganizerDashboard from './pages/OrganizerDashboard';
 import OrganizerAddEvent from './pages/OrganizerAddEvent';
 import ManageMyEvents from './pages/ManageMyEvents';
-import EditOrganizerEvent from './pages/EditOrganizerEvent';
+import EditOrganizerEvent from './pages/EditOrganizerEvents';
 import OrganizerAttendees from './pages/OrganizerAttendees';
 import OrganizerBookings from './pages/OrganizerBookings';
 import OrganizerReports from './pages/OrganizerReports';

@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { getAuthUser } from '../utils/auth';
 import '../styles/organizer.css';
 
 const categories = [
@@ -11,12 +12,28 @@ const categories = [
   'Seminars'
 ];
 
+interface OrganizerApplication {
+  id: number;
+  name: string;
+  email: string;
+  phone: string;
+  organization: string;
+  organizationType: string;
+  website: string;
+  experience: string;
+  description: string;
+  eventCategories: string[];
+  status: string;
+  applicationDate: string;
+}
+
 const BecomeOrganizer: React.FC = () => {
   const navigate = useNavigate();
+  const user = getAuthUser();
 
   const [form, setForm] = useState({
-    name: '',
-    email: '',
+    name: user?.name || '',
+    email: user?.email || '',
     phone: '',
     organization: '',
     organizationType: '',
@@ -26,26 +43,52 @@ const BecomeOrganizer: React.FC = () => {
   });
 
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [applicationStatus, setApplicationStatus] = useState('');
+
+  useEffect(() => {
+    if (!user || user.email === 'guest@eventify.com') {
+      alert('Please login with your account to apply as an organizer.');
+      navigate('/login');
+      return;
+    }
+
+    const applications: OrganizerApplication[] = JSON.parse(
+      localStorage.getItem('organizerApplications') || '[]'
+    );
+
+    const existing = applications.find(
+      app => app.email?.toLowerCase() === user.email.toLowerCase()
+    );
+
+    if (existing && existing.status !== 'Rejected') {
+      setApplicationStatus(existing.status);
+    }
+  }, [navigate, user?.email]);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
-    setForm({
-      ...form,
+    setForm(previous => ({
+      ...previous,
       [e.target.name]: e.target.value
-    });
+    }));
   };
 
   const toggleCategory = (category: string) => {
-    setSelectedCategories((previous) =>
+    setSelectedCategories(previous =>
       previous.includes(category)
-        ? previous.filter((item) => item !== category)
+        ? previous.filter(item => item !== category)
         : [...previous, category]
     );
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    if (!user || user.email === 'guest@eventify.com') {
+      navigate('/login');
+      return;
+    }
 
     if (selectedCategories.length === 0) {
       alert('Please select at least one event category.');
@@ -53,30 +96,25 @@ const BecomeOrganizer: React.FC = () => {
     }
 
     try {
-      const existingApplications = JSON.parse(
+      const applications: OrganizerApplication[] = JSON.parse(
         localStorage.getItem('organizerApplications') || '[]'
       );
 
-      if (!Array.isArray(existingApplications)) {
-        alert('Unable to load applications. Please try again.');
-        return;
-      }
-
-      const alreadyApplied = existingApplications.some(
-        (app: { email?: string }) =>
-          app.email?.toLowerCase() === form.email.trim().toLowerCase()
+      const existing = applications.find(
+        app => app.email?.toLowerCase() === user.email.toLowerCase()
       );
 
-      if (alreadyApplied) {
-        alert('You have already submitted an application.');
+      if (existing && existing.status !== 'Rejected') {
+        alert(`Your application is already ${existing.status}.`);
+        setApplicationStatus(existing.status);
         return;
       }
 
-      const newApplication = {
+      const newApplication: OrganizerApplication = {
         id: Date.now(),
         ...form,
-        email: form.email.trim(),
-        name: form.name.trim(),
+        name: user.name,
+        email: user.email,
         phone: form.phone.trim(),
         organization: form.organization.trim(),
         eventCategories: selectedCategories,
@@ -84,14 +122,21 @@ const BecomeOrganizer: React.FC = () => {
         applicationDate: new Date().toISOString()
       };
 
-      existingApplications.push(newApplication);
+      const updatedApplications = [
+        ...applications.filter(
+          app => app.email?.toLowerCase() !== user.email.toLowerCase()
+        ),
+        newApplication
+      ];
 
       localStorage.setItem(
         'organizerApplications',
-        JSON.stringify(existingApplications)
+        JSON.stringify(updatedApplications)
       );
 
-      alert('Your organizer application has been submitted successfully!');
+      setApplicationStatus('Pending');
+
+      alert('Your organizer application has been submitted successfully! Please wait for Admin approval.');
 
       navigate('/');
     } catch (error) {
@@ -100,10 +145,33 @@ const BecomeOrganizer: React.FC = () => {
     }
   };
 
+  if (!user || user.email === 'guest@eventify.com') {
+    return null;
+  }
+
+  if (applicationStatus && applicationStatus !== 'Rejected') {
+    return (
+      <div className="organizer-register-page">
+        <div className="organizer-register-card">
+          <h1>Organizer Application</h1>
+          <p>
+            Hello {user.name}, your application has already been submitted.
+          </p>
+          <h2>Application Status: {applicationStatus}</h2>
+          <p>
+            {applicationStatus === 'Approved'
+              ? 'Congratulations! Your organizer application has been approved.'
+              : 'Your application is waiting for Admin approval.'}
+          </p>
+          <button onClick={() => navigate('/')}>Back to Home</button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="organizer-register-page">
       <div className="organizer-register-card">
-
         <h1>Become an Organizer</h1>
 
         <p>
@@ -112,14 +180,13 @@ const BecomeOrganizer: React.FC = () => {
         </p>
 
         <form onSubmit={handleSubmit}>
-
           <h2>Personal Information</h2>
 
           <input
             name="name"
             placeholder="Full Name"
             value={form.name}
-            onChange={handleChange}
+            readOnly
             required
           />
 
@@ -128,7 +195,7 @@ const BecomeOrganizer: React.FC = () => {
             type="email"
             placeholder="Email Address"
             value={form.email}
-            onChange={handleChange}
+            readOnly
             required
           />
 
@@ -180,7 +247,7 @@ const BecomeOrganizer: React.FC = () => {
           <label>Select Event Categories</label>
 
           <div className="organizer-category-options">
-            {categories.map((category) => (
+            {categories.map(category => (
               <label key={category}>
                 <input
                   type="checkbox"
@@ -225,7 +292,6 @@ const BecomeOrganizer: React.FC = () => {
           >
             Back to Home
           </button>
-
         </form>
       </div>
     </div>

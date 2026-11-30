@@ -47,10 +47,13 @@ const Navbar: React.FC = () => {
     };
 
     checkOrganizerStatus();
+
     window.addEventListener('storage', checkOrganizerStatus);
+    window.addEventListener('focus', checkOrganizerStatus);
 
     return () => {
       window.removeEventListener('storage', checkOrganizerStatus);
+      window.removeEventListener('focus', checkOrganizerStatus);
     };
   }, [user]);
 
@@ -89,6 +92,12 @@ const Navbar: React.FC = () => {
         {user && (
           <Link to="/my-bookings" onClick={closeMenu}>
             My Bookings
+          </Link>
+        )}
+
+        {user && !isApprovedOrganizer && (
+          <Link to="/become-organizer" onClick={closeMenu}>
+            Become an Organizer
           </Link>
         )}
 
