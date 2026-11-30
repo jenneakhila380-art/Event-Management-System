@@ -83,16 +83,17 @@ router.get('/:id', async (req: Request, res: Response): Promise<void> => {
   }
 });
 
-// POST /api/events (Protected - Create event)
-router.post('/', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
+// POST /api/events (Create event - works with auth or as public admin)
+router.post('/', async (req: Request, res: Response): Promise<void> => {
   try {
-    const { title, category, event_date, location, price, is_featured, description } = req.body;
+    const { title, category, event_date, location, price, is_featured, description, created_by } = req.body;
 
-    if (!title || !category || !event_date || !location) {
-      res.status(400).json({ error: 'title, category, event_date, and location are required' });
+    if (!title || !event_date || !location) {
+      res.status(400).json({ error: 'title, event_date, and location are required' });
       return;
     }
 
+    const eventCategory = (category || 'general').toLowerCase();
     const numericPrice = Number(price) || 0;
     const featuredFlag = Boolean(is_featured);
 
@@ -100,7 +101,7 @@ router.post('/', authenticate, async (req: AuthRequest, res: Response): Promise<
       `INSERT INTO events (title, category, event_date, location, price, is_featured, description, created_by)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING *`,
-      [title, category.toLowerCase(), event_date, location, numericPrice, featuredFlag, description || '', req.user?.userId]
+      [title, eventCategory, event_date, location, numericPrice, featuredFlag, description || '', created_by || null]
     );
 
     res.status(201).json({
@@ -109,6 +110,66 @@ router.post('/', authenticate, async (req: AuthRequest, res: Response): Promise<
     });
   } catch (err: any) {
     console.error('Error creating event:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// PUT /api/events/:id (Update event)
+router.put('/:id', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const { title, category, event_date, location, price, is_featured, description } = req.body;
+
+    const eventCheck = await query('SELECT * FROM events WHERE id = $1', [id]);
+    if (eventCheck.rows.length === 0) {
+      res.status(404).json({ error: 'Event not found' });
+      return;
+    }
+
+    const current = eventCheck.rows[0];
+    const updatedTitle = title !== undefined ? title : current.title;
+    const updatedCategory = category !== undefined ? category.toLowerCase() : current.category;
+    const updatedDate = event_date !== undefined ? event_date : current.event_date;
+    const updatedLocation = location !== undefined ? location : current.location;
+    const updatedPrice = price !== undefined ? Number(price) : current.price;
+    const updatedFeatured = is_featured !== undefined ? Boolean(is_featured) : current.is_featured;
+    const updatedDescription = description !== undefined ? description : current.description;
+
+    const updateResult = await query(
+      `UPDATE events 
+       SET title = $1, category = $2, event_date = $3, location = $4, price = $5, is_featured = $6, description = $7
+       WHERE id = $8
+       RETURNING *`,
+      [updatedTitle, updatedCategory, updatedDate, updatedLocation, updatedPrice, updatedFeatured, updatedDescription, id]
+    );
+
+    res.json({
+      message: 'Event updated successfully',
+      event: updateResult.rows[0]
+    });
+  } catch (err: any) {
+    console.error('Error updating event:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// DELETE /api/events/:id (Delete event)
+router.delete('/:id', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const deleteResult = await query('DELETE FROM events WHERE id = $1 RETURNING id, title', [id]);
+
+    if (deleteResult.rows.length === 0) {
+      res.status(404).json({ error: 'Event not found' });
+      return;
+    }
+
+    res.json({
+      message: `Event '${deleteResult.rows[0].title}' deleted successfully`,
+      eventId: deleteResult.rows[0].id
+    });
+  } catch (err: any) {
+    console.error('Error deleting event:', err);
     res.status(500).json({ error: 'Internal server error' });
   }
 });

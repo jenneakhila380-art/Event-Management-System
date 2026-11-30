@@ -58,10 +58,9 @@ export const Navbar: React.FC = () => {
       </nav>
 
       <div className="nav-buttons">
-        <Link to="/admin" onClick={closeMenu}> Admin</Link>
-  <Link to="/login" className="login-btn" onClick={closeMenu}>
-    Login
-  </Link>
+        <Link to="/admin" className="admin-link" style={{ color: '#c084fc', textDecoration: 'none', fontSize: '14px', fontWeight: 600, padding: '8px 12px' }} onClick={closeMenu}>
+          ⚡ Admin
+        </Link>
         {user ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <span style={{ fontSize: '14px', color: '#cbd5e1' }}>

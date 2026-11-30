@@ -16,6 +16,13 @@ import Payment from './pages/Payment';
 import AdminDashboard from './pages/AdminDashboard';
 import AddEvent from './pages/AddEvent';
 
+import ManageEvents from './pages/ManageEvents';
+import ManageUsers from './pages/ManageUsers';
+import ManagePayments from './pages/ManagePayments';
+import ManageCategories from './pages/ManageCategories';
+import ManageOrganizers from './pages/ManageOrganizers';
+import ReportedContent from './pages/ReportedContent';
+
 export const App: React.FC = () => {
   return (
     <div className="app-container">
@@ -51,11 +58,19 @@ export const App: React.FC = () => {
           />
 
           <Route path="/admin" element={<AdminDashboard />} />
-
-          <Route
-            path="/admin/add-event"
-            element={<AddEvent />}
-          />
+          <Route path="/admin/add-event" element={<AddEvent />} />
+          <Route path="/admin/events" element={<ManageEvents />} />
+          <Route path="/admin/manage-events" element={<ManageEvents />} />
+          <Route path="/admin/users" element={<ManageUsers />} />
+          <Route path="/admin/manage-users" element={<ManageUsers />} />
+          <Route path="/admin/payments" element={<ManagePayments />} />
+          <Route path="/admin/manage-payments" element={<ManagePayments />} />
+          <Route path="/admin/categories" element={<ManageCategories />} />
+          <Route path="/admin/manage-categories" element={<ManageCategories />} />
+          <Route path="/admin/organizers" element={<ManageOrganizers />} />
+          <Route path="/admin/manage-organizers" element={<ManageOrganizers />} />
+          <Route path="/admin/reports" element={<ReportedContent />} />
+          <Route path="/admin/reported-content" element={<ReportedContent />} />
         </Routes>
       </main>
 
