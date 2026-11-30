@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
@@ -24,9 +24,12 @@ import ManageOrganizers from './pages/ManageOrganizers';
 import ReportedContent from './pages/ReportedContent';
 
 export const App: React.FC = () => {
+  const location = useLocation();
+  const isAdminRoute = location.pathname.startsWith('/admin');
+
   return (
     <div className="app-container">
-      <Navbar />
+      {!isAdminRoute && <Navbar />}
 
       <main>
         <Routes>
@@ -74,7 +77,7 @@ export const App: React.FC = () => {
         </Routes>
       </main>
 
-      <Footer />
+      {!isAdminRoute && <Footer />}
     </div>
   );
 };

@@ -1,57 +1,78 @@
 .admin-sidebar {
-  width: 250px;
+  width: 260px;
   min-height: 100vh;
-  background: #172554;
+  background: #111629;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
   color: white;
-  padding: 25px 18px;
+  padding: 30px 20px;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
 }
 
 .sidebar-logo {
-  text-align: center;
   margin-bottom: 35px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .sidebar-logo h2 {
-  color: #60a5fa;
-  margin-bottom: 5px;
+  color: #c084fc;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
 }
 
 .sidebar-logo p {
-  color: #cbd5e1;
-  font-size: 14px;
+  color: #94a3b8;
+  font-size: 13px;
+  margin-top: 4px;
 }
 
 .sidebar-menu {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .sidebar-menu a {
-  color: #e2e8f0;
+  color: #94a3b8;
   text-decoration: none;
-  padding: 13px;
-  border-radius: 8px;
-  font-size: 15px;
-  transition: 0.3s;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: all 0.2s ease;
 }
 
-.sidebar-menu a:hover,
+.sidebar-menu a:hover {
+  background: rgba(139, 92, 246, 0.12);
+  color: #c084fc;
+}
+
 .sidebar-menu a.active {
-  background: #2563eb;
-  color: white;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.25), rgba(192, 132, 252, 0.15));
+  color: #f8fafc;
+  border-left: 3px solid #8b5cf6;
+  font-weight: 600;
 }
 
 .sidebar-logout {
   margin-top: auto;
   padding: 12px;
-  border: none;
-  border-radius: 8px;
-  background: #dc2626;
-  color: white;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.1);
+  color: #f87171;
   cursor: pointer;
   font-size: 14px;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+
+.sidebar-logout:hover {
+  background: rgba(239, 68, 68, 0.2);
 }
