@@ -10,71 +10,100 @@ function AddEvent() {
   const [date, setDate] = useState('');
   const [location, setLocation] = useState('');
   const [price, setPrice] = useState('');
+  const [category, setCategory] = useState('technology');
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setLoading(true);
+    setErrorMsg('');
 
     const newEvent = {
-      id: Date.now(),
-      title,
-      description,
-      date,
-      location,
-      price: Number(price),
+      title: title.trim(),
+      description: description.trim(),
+      event_date: date.trim(),
+      location: location.trim(),
+      price: Number(price) || 0,
+      category: category.toLowerCase(),
+      is_featured: false
     };
 
-    const existingEvents = JSON.parse(
-      localStorage.getItem('adminEvents') || '[]'
-    );
+    try {
+      const response = await fetch('http://localhost:5001/api/events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newEvent)
+      });
 
-    existingEvents.push(newEvent);
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Failed to add event');
+      }
 
-    localStorage.setItem(
-      'adminEvents',
-      JSON.stringify(existingEvents)
-    );
+      alert('Event added successfully to PostgreSQL database!');
+      navigate('/admin/manage-events');
+    } catch (err: any) {
+      // Fallback: save to localStorage if offline
+      const existingEvents = JSON.parse(localStorage.getItem('adminEvents') || '[]');
+      existingEvents.push({ id: Date.now(), ...newEvent });
+      localStorage.setItem('adminEvents', JSON.stringify(existingEvents));
 
-    alert('Event added successfully!');
-
-    navigate('/admin');
+      alert('Event saved locally! (Backend offline fallback)');
+      navigate('/admin/manage-events');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="add-event-page">
+    <div className="add-event-container">
       <div className="add-event-card">
-        <h1>Add New Event</h1>
-        <p>Enter the details of your event below.</p>
+        <h2>Add New Event</h2>
+        <p>Create and publish a new event for Eventify users.</p>
+
+        {errorMsg && (
+          <div style={{ color: '#f87171', background: 'rgba(239, 68, 68, 0.1)', padding: '10px', borderRadius: '8px', marginBottom: '16px' }}>
+            {errorMsg}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit}>
           <label>Event Title</label>
           <input
             type="text"
-            placeholder="Enter event title"
+            placeholder="e.g. AI & Cloud Summit"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             required
           />
 
-          <label>Description</label>
-          <textarea
-            placeholder="Enter event description"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            required
-          />
+          <label>Category</label>
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            style={{ width: '100%', padding: '12px', background: '#080b18', color: '#fff', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', marginBottom: '14px' }}
+          >
+            <option value="technology">Technology</option>
+            <option value="music">Music</option>
+            <option value="education">Education</option>
+            <option value="arts">Arts</option>
+            <option value="business">Business</option>
+          </select>
 
-          <label>Event Date</label>
+          <label>Date & Time</label>
           <input
-            type="date"
+            type="text"
+            placeholder="e.g. DEC 30, 2026"
             value={date}
             onChange={(e) => setDate(e.target.value)}
             required
           />
 
-          <label>Location</label>
+          <label>Location / City</label>
           <input
             type="text"
-            placeholder="Enter event location"
+            placeholder="e.g. Hyderabad, India"
             value={location}
             onChange={(e) => setLocation(e.target.value)}
             required
@@ -83,22 +112,26 @@ function AddEvent() {
           <label>Ticket Price (₹)</label>
           <input
             type="number"
-            min="0"
-            placeholder="Enter ticket price"
+            placeholder="0 for Free"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
             required
           />
 
-          <button type="submit">Add Event</button>
-        </form>
+          <label>Description</label>
+          <textarea
+            placeholder="Event details and agenda..."
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            rows={4}
+            required
+            style={{ width: '100%', padding: '12px', background: '#080b18', color: '#fff', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', marginBottom: '18px' }}
+          />
 
-        <button
-          className="back-button"
-          onClick={() => navigate('/admin')}
-        >
-          Back to Dashboard
-        </button>
+          <button type="submit" disabled={loading} className="primary-btn" style={{ width: '100%', cursor: 'pointer' }}>
+            {loading ? 'Publishing Event...' : 'Publish Event'}
+          </button>
+        </form>
       </div>
     </div>
   );

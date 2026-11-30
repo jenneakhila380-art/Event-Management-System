@@ -16,15 +16,16 @@ const ReportedContent: React.FC = () => {
   const [reports, setReports] = useState<Report[]>([]);
 
   useEffect(() => {
-    const savedReports = localStorage.getItem('reportedContent');
+    try {
+      const savedReports = localStorage.getItem('reportedContent');
 
-    if (savedReports) {
-      try {
+      if (savedReports) {
         const parsed = JSON.parse(savedReports);
         setReports(Array.isArray(parsed) ? parsed : []);
-      } catch {
-        setReports([]);
       }
+    } catch (error) {
+      console.error('Error loading reports:', error);
+      setReports([]);
     }
   }, []);
 
@@ -39,10 +40,13 @@ const ReportedContent: React.FC = () => {
     );
 
     setReports(updatedReports);
+
     localStorage.setItem(
       'reportedContent',
       JSON.stringify(updatedReports)
     );
+
+    alert(`Report marked as ${newStatus}!`);
   };
 
   const deleteReport = (reportId: string | number) => {
@@ -55,10 +59,13 @@ const ReportedContent: React.FC = () => {
     );
 
     setReports(updatedReports);
+
     localStorage.setItem(
       'reportedContent',
       JSON.stringify(updatedReports)
     );
+
+    alert('Report deleted successfully!');
   };
 
   const pendingReports = reports.filter(
@@ -78,8 +85,12 @@ const ReportedContent: React.FC = () => {
       <AdminSidebar />
 
       <main className="admin-dashboard">
-        <h1>Reported Content</h1>
-        <p>Review and manage reported events and content.</p>
+        <div className="admin-header">
+          <div>
+            <h1>Reported Content</h1>
+            <p>Review and manage reported events and content.</p>
+          </div>
+        </div>
 
         <div className="report-stats">
           <div className="report-stat-card">
@@ -111,76 +122,91 @@ const ReportedContent: React.FC = () => {
               No reports available yet.
             </p>
           ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>Report ID</th>
-                  <th>Content</th>
-                  <th>Type</th>
-                  <th>Reported By</th>
-                  <th>Reason</th>
-                  <th>Date</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {reports.map((report) => (
-                  <tr key={report.reportId}>
-                    <td>{report.reportId}</td>
-                    <td>{report.contentTitle}</td>
-                    <td>{report.contentType}</td>
-                    <td>{report.reportedBy}</td>
-                    <td>{report.reason}</td>
-                    <td>
-                      {report.reportDate
-                        ? new Date(report.reportDate).toLocaleDateString('en-IN')
-                        : 'N/A'}
-                    </td>
-                    <td>
-                      <span
-                        className={`report-status ${report.status.toLowerCase()}`}
-                      >
-                        {report.status}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="report-actions">
-                        {report.status === 'Pending' && (
-                          <button
-                            className="review-btn"
-                            onClick={() =>
-                              updateStatus(report.reportId, 'Reviewed')
-                            }
-                          >
-                            Review
-                          </button>
-                        )}
-
-                        {report.status !== 'Resolved' && (
-                          <button
-                            className="resolve-btn"
-                            onClick={() =>
-                              updateStatus(report.reportId, 'Resolved')
-                            }
-                          >
-                            Resolve
-                          </button>
-                        )}
-
-                        <button
-                          className="delete-report-btn"
-                          onClick={() => deleteReport(report.reportId)}
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
+            <div style={{ overflowX: 'auto' }}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Report ID</th>
+                    <th>Content</th>
+                    <th>Type</th>
+                    <th>Reported By</th>
+                    <th>Reason</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th>Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+
+                <tbody>
+                  {reports.map((report) => (
+                    <tr key={report.reportId}>
+                      <td>{report.reportId}</td>
+                      <td>{report.contentTitle}</td>
+                      <td>{report.contentType}</td>
+                      <td>{report.reportedBy}</td>
+                      <td>{report.reason}</td>
+
+                      <td>
+                        {report.reportDate
+                          ? new Date(
+                              report.reportDate
+                            ).toLocaleDateString('en-IN')
+                          : 'N/A'}
+                      </td>
+
+                      <td>
+                        <span
+                          className={`report-status ${report.status.toLowerCase()}`}
+                        >
+                          {report.status}
+                        </span>
+                      </td>
+
+                      <td>
+                        <div className="report-actions">
+                          {report.status === 'Pending' && (
+                            <button
+                              className="review-btn"
+                              onClick={() =>
+                                updateStatus(
+                                  report.reportId,
+                                  'Reviewed'
+                                )
+                              }
+                            >
+                              Review
+                            </button>
+                          )}
+
+                          {report.status !== 'Resolved' && (
+                            <button
+                              className="resolve-btn"
+                              onClick={() =>
+                                updateStatus(
+                                  report.reportId,
+                                  'Resolved'
+                                )
+                              }
+                            >
+                              Resolve
+                            </button>
+                          )}
+
+                          <button
+                            className="delete-report-btn"
+                            onClick={() =>
+                              deleteReport(report.reportId)
+                            }
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </main>

@@ -6,7 +6,7 @@ import {
   AuthUser
 } from '../utils/auth';
 
-export const Navbar: React.FC = () => {
+const Navbar: React.FC = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(getAuthUser());
   const [isApprovedOrganizer, setIsApprovedOrganizer] = useState(false);
@@ -14,7 +14,6 @@ export const Navbar: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Update login status
   useEffect(() => {
     const handleAuthChange = () => {
       setUser(getAuthUser());
@@ -27,7 +26,6 @@ export const Navbar: React.FC = () => {
     };
   }, []);
 
-  // Check organizer approval
   useEffect(() => {
     const checkOrganizerStatus = () => {
       try {
@@ -37,8 +35,7 @@ export const Navbar: React.FC = () => {
 
         const approved = applications.some(
           (application: { email: string; status: string }) =>
-            application.email?.toLowerCase() ===
-              user?.email?.toLowerCase() &&
+            application.email?.toLowerCase() === user?.email?.toLowerCase() &&
             application.status?.toLowerCase() === 'approved'
         );
 
@@ -50,7 +47,6 @@ export const Navbar: React.FC = () => {
     };
 
     checkOrganizerStatus();
-
     window.addEventListener('storage', checkOrganizerStatus);
 
     return () => {
@@ -58,13 +54,8 @@ export const Navbar: React.FC = () => {
     };
   }, [user]);
 
-  const toggleMenu = () => {
-    setMenuOpen(!menuOpen);
-  };
-
-  const closeMenu = () => {
-    setMenuOpen(false);
-  };
+  const toggleMenu = () => setMenuOpen(!menuOpen);
+  const closeMenu = () => setMenuOpen(false);
 
   const handleLogout = () => {
     clearAuthSession();
@@ -78,56 +69,30 @@ export const Navbar: React.FC = () => {
 
   return (
     <header className="navbar">
-
-      {/* Logo */}
       <Link to="/" className="logo" onClick={closeMenu}>
         Event<span>ify</span>
       </Link>
 
-      {/* Navigation Links */}
       <nav
         className={`nav-links ${menuOpen ? 'active' : ''}`}
         id="navLinks"
       >
-
-        <Link
-          to="/"
-          className={location.pathname === '/' ? 'active' : ''}
-          onClick={closeMenu}
-        >
+        <Link to="/" onClick={closeMenu}>
           Home
         </Link>
 
-        <Link
-          to="/events"
-          className={isExplore ? 'active' : ''}
-          onClick={closeMenu}
-        >
+        <Link to="/events" onClick={closeMenu}>
           Explore Events
         </Link>
 
         {user && (
-          <Link
-            to="/my-bookings"
-            className={
-              location.pathname === '/my-bookings' ? 'active' : ''
-            }
-            onClick={closeMenu}
-          >
+          <Link to="/my-bookings" onClick={closeMenu}>
             My Bookings
           </Link>
         )}
 
         {user && isApprovedOrganizer && (
-          <Link
-            to="/organizer/dashboard"
-            className={
-              location.pathname.startsWith('/organizer')
-                ? 'active'
-                : ''
-            }
-            onClick={closeMenu}
-          >
+          <Link to="/organizer/dashboard" onClick={closeMenu}>
             Organizer Dashboard
           </Link>
         )}
@@ -145,29 +110,18 @@ export const Navbar: React.FC = () => {
         >
           About
         </a>
-
       </nav>
 
-      {/* Navbar Buttons */}
       <div className="nav-buttons">
-
         <Link to="/admin" onClick={closeMenu}>
           Admin
         </Link>
 
-        <Link
-          to="/login"
-          className="login-btn"
-          onClick={closeMenu}
-        >
+        <Link to="/login" className="login-btn" onClick={closeMenu}>
           Login
         </Link>
 
-        <Link
-          to="/register"
-          className="signup-btn"
-          onClick={closeMenu}
-        >
+        <Link to="/register" className="signup-btn" onClick={closeMenu}>
           Get Started
         </Link>
 
@@ -175,18 +129,13 @@ export const Navbar: React.FC = () => {
           <button
             onClick={handleLogout}
             className="login-btn"
-            style={{
-              cursor: 'pointer',
-              padding: '6px 14px'
-            }}
+            style={{ cursor: 'pointer', padding: '6px 14px' }}
           >
             Logout
           </button>
         )}
-
       </div>
 
-      {/* Mobile Menu Button */}
       <button
         className="menu-btn"
         id="menuBtn"
@@ -195,7 +144,6 @@ export const Navbar: React.FC = () => {
       >
         {menuOpen ? '✕' : '☰'}
       </button>
-
     </header>
   );
 };

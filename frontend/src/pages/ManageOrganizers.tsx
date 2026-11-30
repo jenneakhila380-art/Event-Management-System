@@ -45,15 +45,15 @@ const ManageOrganizers: React.FC = () => {
   };
 
   const pending = organizers.filter(
-    (o) => o.status === 'Pending'
+    (organizer) => organizer.status === 'Pending'
   ).length;
 
   const approved = organizers.filter(
-    (o) => o.status === 'Approved'
+    (organizer) => organizer.status === 'Approved'
   ).length;
 
   const rejected = organizers.filter(
-    (o) => o.status === 'Rejected'
+    (organizer) => organizer.status === 'Rejected'
   ).length;
 
   return (
@@ -61,12 +61,14 @@ const ManageOrganizers: React.FC = () => {
       <AdminSidebar />
 
       <main className="admin-dashboard">
-
-        <h1>Manage Organizers</h1>
-        <p>Review and manage organizer applications.</p>
+        <div className="admin-header">
+          <div>
+            <h1>Manage Organizers</h1>
+            <p>Review and manage organizer applications.</p>
+          </div>
+        </div>
 
         <div className="organizer-stats">
-
           <div className="organizer-stat-card">
             <h3>Total Applications</h3>
             <p>{organizers.length}</p>
@@ -86,7 +88,6 @@ const ManageOrganizers: React.FC = () => {
             <h3>Rejected</h3>
             <p>{rejected}</p>
           </div>
-
         </div>
 
         <div className="organizer-list-card">
@@ -97,66 +98,67 @@ const ManageOrganizers: React.FC = () => {
               No organizer applications received yet.
             </p>
           ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Phone</th>
-                  <th>Organization</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {organizers.map((organizer) => (
-                  <tr key={organizer.id}>
-                    <td>{organizer.name}</td>
-                    <td>{organizer.email}</td>
-                    <td>{organizer.phone}</td>
-                    <td>{organizer.organization}</td>
-
-                    <td>
-                      <span
-                        className={`organizer-status ${organizer.status.toLowerCase()}`}
-                      >
-                        {organizer.status}
-                      </span>
-                    </td>
-
-                    <td>
-                      {organizer.status === 'Pending' ? (
-                        <div className="organizer-actions">
-                          <button
-                            className="approve-btn"
-                            onClick={() =>
-                              updateStatus(organizer.id, 'Approved')
-                            }
-                          >
-                            Approve
-                          </button>
-
-                          <button
-                            className="reject-btn"
-                            onClick={() =>
-                              updateStatus(organizer.id, 'Rejected')
-                            }
-                          >
-                            Reject
-                          </button>
-                        </div>
-                      ) : (
-                        <span>No actions</span>
-                      )}
-                    </td>
+            <div style={{ overflowX: 'auto' }}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Organization</th>
+                    <th>Status</th>
+                    <th>Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+
+                <tbody>
+                  {organizers.map((organizer) => (
+                    <tr key={organizer.id}>
+                      <td>{organizer.name}</td>
+                      <td>{organizer.email}</td>
+                      <td>{organizer.phone || 'Not provided'}</td>
+                      <td>{organizer.organization}</td>
+
+                      <td>
+                        <span
+                          className={`organizer-status ${organizer.status.toLowerCase()}`}
+                        >
+                          {organizer.status}
+                        </span>
+                      </td>
+
+                      <td>
+                        {organizer.status === 'Pending' ? (
+                          <div className="organizer-actions">
+                            <button
+                              className="approve-btn"
+                              onClick={() =>
+                                updateStatus(organizer.id, 'Approved')
+                              }
+                            >
+                              Approve
+                            </button>
+
+                            <button
+                              className="reject-btn"
+                              onClick={() =>
+                                updateStatus(organizer.id, 'Rejected')
+                              }
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        ) : (
+                          <span>No actions</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
-
       </main>
     </div>
   );

@@ -4,62 +4,107 @@ import '../styles/admin.css';
 
 interface Booking {
   bookingId?: string | number;
+  paymentId?: number;
   id?: number;
   transactionId?: string;
   attendeeName?: string;
   attendeeEmail?: string;
+  attendee_name?: string;
+  attendee_email?: string;
   eventTitle?: string;
   eventName?: string;
-  totalPrice?: number;
-  ticketPrice?: number;
   quantity?: number;
+  totalPrice?: number;
+  total_price?: number;
+  ticketPrice?: number;
   paymentStatus?: string;
   status?: string;
+  paymentMethod?: string;
+  method?: string;
   bookingDate?: string;
   paymentDate?: string;
+  date?: string;
 }
 
 const ManagePayments: React.FC = () => {
   const [payments, setPayments] = useState<Booking[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const savedBookings = localStorage.getItem('myBookings');
-
-    if (savedBookings) {
+    const loadPayments = async () => {
       try {
-        const parsed: Booking[] = JSON.parse(savedBookings);
-
-        // Remove duplicate bookings without losing records
-        const uniquePayments = Array.from(
-          new Map(
-            parsed.map((payment, index) => [
-              payment.bookingId ??
-                payment.id ??
-                payment.transactionId ??
-                `record-${index}`,
-              payment
-            ])
-          ).values()
+        const response = await fetch(
+          'http://localhost:5001/api/admin/payments'
         );
 
-        setPayments([...uniquePayments].reverse());
+        if (!response.ok) {
+          throw new Error('Payment API unavailable');
+        }
+
+        const data = await response.json();
+
+        if (Array.isArray(data.payments)) {
+          setPayments(removeDuplicates(data.payments));
+        } else {
+          loadLocalPayments();
+        }
       } catch (error) {
         console.error('Error loading payments:', error);
+        loadLocalPayments();
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    const removeDuplicates = (records: Booking[]) => {
+      return Array.from(
+        new Map(
+          records.map((payment, index) => [
+            payment.bookingId ??
+              payment.paymentId ??
+              payment.id ??
+              payment.transactionId ??
+              `record-${index}`,
+            payment
+          ])
+        ).values()
+      ).reverse();
+    };
+
+    const loadLocalPayments = () => {
+      try {
+        const savedBookings = JSON.parse(
+          localStorage.getItem('myBookings') || '[]'
+        );
+
+        setPayments(
+          removeDuplicates(
+            Array.isArray(savedBookings) ? savedBookings : []
+          )
+        );
+      } catch (error) {
+        console.error('Error reading local payments:', error);
         setPayments([]);
       }
-    } else {
-      setPayments([]);
-    }
+    };
+
+    loadPayments();
   }, []);
 
-  const getAmount = (payment: Booking) =>
-    Number(
-      payment.totalPrice ??
-      (
-        Number(payment.ticketPrice ?? 0) *
-        Number(payment.quantity ?? 1)
-      )
+  const getAmount = (payment: Booking) => {
+    if (payment.totalPrice !== undefined) {
+      return Number(payment.totalPrice);
+    }
+
+    if (payment.total_price !== undefined) {
+      return Number(payment.total_price);
+    }
+
+    return (
+      Number(payment.ticketPrice ?? 0) *
+      Number(payment.quantity ?? 1)
     );
+  };
 
   const getStatus = (payment: Booking) => {
     const status = (
@@ -103,8 +148,12 @@ const ManagePayments: React.FC = () => {
       <AdminSidebar />
 
       <main className="admin-dashboard">
-        <h1>Manage Payments</h1>
-        <p>View booking payment information.</p>
+        <div className="admin-header">
+          <div>
+            <h1>Manage Payments</h1>
+            <p>View booking transactions and payment information.</p>
+          </div>
+        </div>
 
         <div className="payment-stats">
           <div className="payment-stat-card">
@@ -131,62 +180,103 @@ const ManagePayments: React.FC = () => {
         <div className="payment-list-card">
           <h2>Payment Transactions</h2>
 
-          {payments.length === 0 ? (
+          {loading ? (
+            <p className="no-payments">Loading payment records...</p>
+          ) : payments.length === 0 ? (
             <p className="no-payments">
               No payment records available yet.
             </p>
           ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>Transaction ID</th>
-                  <th>Attendee</th>
-                  <th>Email</th>
-                  <th>Event</th>
-                  <th>Amount</th>
-                  <th>Status</th>
-                  <th>Date</th>
-                </tr>
-              </thead>
+            <div style={{ overflowX: 'auto' }}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Transaction ID</th>
+                    <th>Attendee</th>
+                    <th>Email</th>
+                    <th>Event</th>
+                    <th>Amount</th>
+                    <th>Method</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
 
-              <tbody>
-                {payments.map((payment, index) => {
-                  const status = getStatus(payment);
+                <tbody>
+                  {payments.map((payment, index) => {
+                    const status = getStatus(payment);
 
-                  return (
-                    <tr key={payment.bookingId ?? payment.id ?? index}>
-                      <td>{payment.transactionId || 'N/A'}</td>
+                    return (
+                      <tr
+                        key={
+                          payment.bookingId ??
+                          payment.paymentId ??
+                          payment.id ??
+                          index
+                        }
+                      >
+                        <td>
+                          {payment.transactionId ||
+                            payment.paymentId ||
+                            payment.bookingId ||
+                            'N/A'}
+                        </td>
 
-                      <td>{payment.attendeeName || 'N/A'}</td>
+                        <td>
+                          {payment.attendeeName ||
+                            payment.attendee_name ||
+                            'N/A'}
+                        </td>
 
-                      <td>{payment.attendeeEmail || 'N/A'}</td>
+                        <td>
+                          {payment.attendeeEmail ||
+                            payment.attendee_email ||
+                            'N/A'}
+                        </td>
 
-                      <td>
-                        {payment.eventTitle || payment.eventName || 'N/A'}
-                      </td>
+                        <td>
+                          {payment.eventTitle ||
+                            payment.eventName ||
+                            'N/A'}
+                        </td>
 
-                      <td>
-                        ₹{getAmount(payment).toLocaleString('en-IN')}
-                      </td>
+                        <td>
+                          {getAmount(payment) === 0
+                            ? 'Free'
+                            : `₹${getAmount(payment).toLocaleString('en-IN')}`}
+                        </td>
 
-                      <td>
-                        <span className={`payment-status ${status.toLowerCase()}`}>
-                          {status}
-                        </span>
-                      </td>
+                        <td>
+                          {payment.paymentMethod ||
+                            payment.method ||
+                            'N/A'}
+                        </td>
 
-                      <td>
-                        {payment.paymentDate || payment.bookingDate
-                          ? new Date(
-                              payment.paymentDate || payment.bookingDate!
-                            ).toLocaleDateString('en-IN')
-                          : 'N/A'}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        <td>
+                          <span
+                            className={`payment-status ${status.toLowerCase()}`}
+                          >
+                            {status}
+                          </span>
+                        </td>
+
+                        <td>
+                          {payment.paymentDate ||
+                          payment.bookingDate ||
+                          payment.date
+                            ? new Date(
+                                payment.paymentDate ||
+                                  payment.bookingDate ||
+                                  payment.date!
+                              ).toLocaleDateString('en-IN')
+                            : 'N/A'}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </main>

@@ -6,45 +6,52 @@ interface Category {
   id: number;
   name: string;
   description: string;
+  icon: string;
+  count: number;
 }
 
 const defaultCategories: Category[] = [
-  { id: 1, name: 'Technology', description: 'Tech events and conferences' },
-  { id: 2, name: 'Music', description: 'Music shows and concerts' },
-  { id: 3, name: 'Education', description: 'Workshops and learning events' },
-  { id: 4, name: 'Arts', description: 'Art and cultural events' },
-  { id: 5, name: 'Business', description: 'Business and networking events' }
+  { id: 1, name: 'Technology', description: 'Tech events and conferences', icon: '💻', count: 2 },
+  { id: 2, name: 'Music', description: 'Music shows and concerts', icon: '🎵', count: 1 },
+  { id: 3, name: 'Education', description: 'Workshops and learning events', icon: '🎓', count: 1 },
+  { id: 4, name: 'Arts', description: 'Art and cultural events', icon: '🎨', count: 1 },
+  { id: 5, name: 'Business', description: 'Business and networking events', icon: '💼', count: 1 }
 ];
 
 const ManageCategories: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [icon, setIcon] = useState('✨');
   const [editId, setEditId] = useState<number | null>(null);
 
   useEffect(() => {
-  try {
-    const saved = localStorage.getItem('eventCategories');
+    try {
+      const saved = localStorage.getItem('eventCategories');
 
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      setCategories(Array.isArray(parsed) ? parsed : defaultCategories);
-    } else {
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        setCategories(Array.isArray(parsed) ? parsed : defaultCategories);
+      } else {
+        setCategories(defaultCategories);
+        localStorage.setItem('eventCategories', JSON.stringify(defaultCategories));
+      }
+    } catch (error) {
+      console.error('Error loading categories:', error);
       setCategories(defaultCategories);
-      localStorage.setItem(
-        'eventCategories',
-        JSON.stringify(defaultCategories)
-      );
     }
-  } catch (error) {
-    console.error('Error loading categories:', error);
-    setCategories(defaultCategories);
-  }
-}, []);
+  }, []);
 
   const saveCategories = (updated: Category[]) => {
     setCategories(updated);
     localStorage.setItem('eventCategories', JSON.stringify(updated));
+  };
+
+  const resetForm = () => {
+    setName('');
+    setDescription('');
+    setIcon('✨');
+    setEditId(null);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -69,31 +76,37 @@ const ManageCategories: React.FC = () => {
     if (editId !== null) {
       const updated = categories.map((category) =>
         category.id === editId
-          ? { ...category, name: name.trim(), description: description.trim() }
+          ? {
+              ...category,
+              name: name.trim(),
+              description: description.trim(),
+              icon: icon.trim() || '✨'
+            }
           : category
       );
 
       saveCategories(updated);
     } else {
       const newCategory: Category = {
-  id: categories.length > 0
-    ? Math.max(...categories.map((category) => category.id)) + 1
-    : 1,
-  name: name.trim(),
-  description: description.trim()
-};
+        id: categories.length > 0
+          ? Math.max(...categories.map((category) => category.id)) + 1
+          : 1,
+        name: name.trim(),
+        description: description.trim(),
+        icon: icon.trim() || '✨',
+        count: 0
+      };
 
       saveCategories([...categories, newCategory]);
     }
 
-    setName('');
-    setDescription('');
-    setEditId(null);
+    resetForm();
   };
 
   const handleEdit = (category: Category) => {
     setName(category.name);
-    setDescription(category.description);
+    setDescription(category.description || '');
+    setIcon(category.icon || '✨');
     setEditId(category.id);
   };
 
@@ -102,9 +115,7 @@ const ManageCategories: React.FC = () => {
       saveCategories(categories.filter((category) => category.id !== id));
 
       if (editId === id) {
-        setName('');
-        setDescription('');
-        setEditId(null);
+        resetForm();
       }
     }
   };
@@ -113,9 +124,11 @@ const ManageCategories: React.FC = () => {
     <div className="admin-layout">
       <AdminSidebar />
 
-      <main className="admin-dashboard">
-        <h1>Manage Categories</h1>
-        <p>Create and manage event categories.</p>
+      <main className="admin-main">
+        <div className="admin-header">
+          <h1>Manage Categories</h1>
+          <p>Create and manage Eventify event categories.</p>
+        </div>
 
         <div className="category-stat-card">
           <h3>Total Categories</h3>
@@ -131,6 +144,7 @@ const ManageCategories: React.FC = () => {
               placeholder="Enter category name"
               value={name}
               onChange={(e) => setName(e.target.value)}
+              required
             />
 
             <input
@@ -140,20 +154,19 @@ const ManageCategories: React.FC = () => {
               onChange={(e) => setDescription(e.target.value)}
             />
 
+            <input
+              type="text"
+              placeholder="Enter emoji (e.g. 🎉)"
+              value={icon}
+              onChange={(e) => setIcon(e.target.value)}
+            />
+
             <button type="submit">
               {editId !== null ? 'Update Category' : 'Add Category'}
             </button>
 
             {editId !== null && (
-              <button
-                type="button"
-                className="category-cancel-btn"
-                onClick={() => {
-                  setEditId(null);
-                  setName('');
-                  setDescription('');
-                }}
-              >
+              <button type="button" className="category-cancel-btn" onClick={resetForm}>
                 Cancel
               </button>
             )}
@@ -163,41 +176,51 @@ const ManageCategories: React.FC = () => {
         <div className="category-list-card">
           <h2>All Categories</h2>
 
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Category Name</th>
-                <th>Description</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+            gap: '16px',
+            marginTop: '20px'
+          }}>
+            {categories.map((category) => (
+              <div
+                key={category.id}
+                style={{
+                  background: '#111629',
+                  padding: '20px',
+                  borderRadius: '12px',
+                  border: '1px solid rgba(255,255,255,0.06)'
+                }}
+              >
+                <span style={{ fontSize: '26px' }}>{category.icon}</span>
+                <h3 style={{ marginTop: '8px', fontSize: '16px' }}>
+                  {category.name}
+                </h3>
+                <p style={{ color: '#9ca3af', fontSize: '13px' }}>
+                  {category.description || 'No description'}
+                </p>
+                <p style={{ color: '#9ca3af', fontSize: '13px' }}>
+                  {category.count} Events
+                </p>
 
-            <tbody>
-              {categories.map((category) => (
-                <tr key={category.id}>
-                  <td>{category.id}</td>
-                  <td>{category.name}</td>
-                  <td>{category.description || 'No description'}</td>
-                  <td>
-                    <button
-                      className="category-edit-btn"
-                      onClick={() => handleEdit(category)}
-                    >
-                      Edit
-                    </button>
+                <div style={{ display: 'flex', gap: '10px', marginTop: '12px' }}>
+                  <button
+                    className="category-edit-btn"
+                    onClick={() => handleEdit(category)}
+                  >
+                    Edit
+                  </button>
 
-                    <button
-                      className="category-delete-btn"
-                      onClick={() => handleDelete(category.id)}
-                    >
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  <button
+                    className="category-delete-btn"
+                    onClick={() => handleDelete(category.id)}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </main>
     </div>

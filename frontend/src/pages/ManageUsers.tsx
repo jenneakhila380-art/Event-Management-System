@@ -34,13 +34,17 @@ const ManageUsers: React.FC = () => {
         const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(data.message || data.error || 'Unable to fetch users');
+          throw new Error(
+            data.message || data.error || 'Unable to fetch users'
+          );
         }
 
         setUsers(data.users || []);
       } catch (err) {
         setError(
-          err instanceof Error ? err.message : 'Something went wrong'
+          err instanceof Error
+            ? err.message
+            : 'Something went wrong'
         );
       } finally {
         setLoading(false);
@@ -101,31 +105,35 @@ const ManageUsers: React.FC = () => {
           ) : filteredUsers.length === 0 ? (
             <p>No users found.</p>
           ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Role</th>
-                  <th>Registered Date</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {filteredUsers.map((user) => (
-                  <tr key={user.id}>
-                    <td>{user.id}</td>
-                    <td>{user.name}</td>
-                    <td>{user.email}</td>
-                    <td>{user.role}</td>
-                    <td>
-                      {new Date(user.created_at).toLocaleDateString()}
-                    </td>
+            <div style={{ overflowX: 'auto' }}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Registered Date</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+
+                <tbody>
+                  {filteredUsers.map((user) => (
+                    <tr key={user.id}>
+                      <td>{user.id}</td>
+                      <td>{user.name}</td>
+                      <td>{user.email}</td>
+                      <td>{user.role}</td>
+                      <td>
+                        {new Date(
+                          user.created_at
+                        ).toLocaleDateString('en-IN')}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </main>

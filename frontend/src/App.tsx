@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
@@ -13,6 +13,7 @@ import BookTicket from './pages/BookTicket';
 import MyBookings from './pages/MyBookings';
 import BookingConfirmation from './pages/BookingConfirmation';
 import Payment from './pages/Payment';
+
 import AdminDashboard from './pages/AdminDashboard';
 import AddEvent from './pages/AddEvent';
 import ManageUsers from './pages/ManageUsers';
@@ -21,24 +22,29 @@ import ManageOrganizers from './pages/ManageOrganizers';
 import ManageCategories from './pages/ManageCategories';
 import ManagePayments from './pages/ManagePayments';
 import ReportedContent from './pages/ReportedContent';
+
 import OrganizerRegister from './pages/OrganizerRegister';
 import BecomeOrganizer from './pages/BecomeOrganizer';
 import OrganizerDashboard from './pages/OrganizerDashboard';
 import OrganizerAddEvent from './pages/OrganizerAddEvent';
 import ManageMyEvents from './pages/ManageMyEvents';
-import EditOrganizerEvent from './pages/EditOrganizerEvents';
-import OrganizerAttendees from './pages/OrganizerAntendees';
+import EditOrganizerEvent from './pages/EditOrganizerEvent';
+import OrganizerAttendees from './pages/OrganizerAttendees';
 import OrganizerBookings from './pages/OrganizerBookings';
 import OrganizerReports from './pages/OrganizerReports';
+
 export const App: React.FC = () => {
+  const location = useLocation();
+  const isAdminRoute = location.pathname.startsWith('/admin');
+
   return (
     <div className="app-container">
-      <Navbar />
+      {!isAdminRoute && <Navbar />}
 
       <main>
         <Routes>
+          {/* Public Pages */}
           <Route path="/" element={<Home />} />
-
           <Route path="/events" element={<ExploreEvents />} />
 
           <Route
@@ -47,7 +53,6 @@ export const App: React.FC = () => {
           />
 
           <Route path="/login" element={<Login />} />
-
           <Route path="/register" element={<Register />} />
 
           <Route
@@ -56,7 +61,6 @@ export const App: React.FC = () => {
           />
 
           <Route path="/payment" element={<Payment />} />
-
           <Route path="/my-bookings" element={<MyBookings />} />
 
           <Route
@@ -64,38 +68,77 @@ export const App: React.FC = () => {
             element={<BookingConfirmation />}
           />
 
+          {/* Admin Dashboard */}
           <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/add-event" element={<AddEvent />} />
+
+          <Route path="/admin/users" element={<ManageUsers />} />
+          <Route path="/admin/manage-users" element={<ManageUsers />} />
+
+          <Route path="/admin/events" element={<ManageEvents />} />
+          <Route path="/admin/manage-events" element={<ManageEvents />} />
+
+          <Route path="/admin/organizers" element={<ManageOrganizers />} />
+          <Route path="/admin/manage-organizers" element={<ManageOrganizers />} />
+
+          <Route path="/admin/categories" element={<ManageCategories />} />
+          <Route path="/admin/manage-categories" element={<ManageCategories />} />
+
+          <Route path="/admin/payments" element={<ManagePayments />} />
+          <Route path="/admin/manage-payments" element={<ManagePayments />} />
+
+          <Route path="/admin/reports" element={<ReportedContent />} />
+          <Route path="/admin/reported-content" element={<ReportedContent />} />
+
+          {/* Organizer Pages */}
+          <Route
+            path="/organizer-register"
+            element={<OrganizerRegister />}
+          />
 
           <Route
-            path="/admin/add-event"
-            element={<AddEvent />}
+            path="/become-organizer"
+            element={<BecomeOrganizer />}
           />
-          <Route path="/admin/users" element={<ManageUsers />} />
-          <Route path="/admin/events" element={<ManageEvents />} />
-          <Route path="/admin/organizers" element={<ManageOrganizers />} />
-          <Route path="/admin/categories" element={<ManageCategories />} />
-          <Route path="/admin/payments" element={<ManagePayments />} />
-          <Route path="/admin/reports" element={<ReportedContent />} />
-          <Route path="/organizer-register" element={<OrganizerRegister />} />
-          <Route path="/become-organizer"
-          element={<BecomeOrganizer />} />
-          <Route path="/organizer/dashboard"
-          element={<OrganizerDashboard />} />
-          <Route path="/organizer/add-event"
-          element={<OrganizerAddEvent />} />
-          <Route path="/organizer/events" element={<ManageMyEvents />} />
-          <Route path="/organizer/edit-event/:eventId"
-          element={<EditOrganizerEvent />} />
-          <Route path="/organizer/attendees" 
-          element={<OrganizerAttendees />} />
-          <Route path="/organizer/bookings"
-          element={<OrganizerBookings />} />
-          <Route path="/organizer/reports"
-          element={<OrganizerReports />} />
+
+          <Route
+            path="/organizer/dashboard"
+            element={<OrganizerDashboard />}
+          />
+
+          <Route
+            path="/organizer/add-event"
+            element={<OrganizerAddEvent />}
+          />
+
+          <Route
+            path="/organizer/events"
+            element={<ManageMyEvents />}
+          />
+
+          <Route
+            path="/organizer/edit-event/:eventId"
+            element={<EditOrganizerEvent />}
+          />
+
+          <Route
+            path="/organizer/attendees"
+            element={<OrganizerAttendees />}
+          />
+
+          <Route
+            path="/organizer/bookings"
+            element={<OrganizerBookings />}
+          />
+
+          <Route
+            path="/organizer/reports"
+            element={<OrganizerReports />}
+          />
         </Routes>
       </main>
 
-      <Footer />
+      {!isAdminRoute && <Footer />}
     </div>
   );
 };

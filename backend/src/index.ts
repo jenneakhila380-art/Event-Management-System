@@ -7,8 +7,9 @@ import { initDb } from './db/seed';
 import authRoutes from './routes/auth';
 import eventsRoutes from './routes/events';
 import registrationsRoutes from './routes/registrations';
-import { swaggerSpec } from './swagger';
 import adminRoutes from './routes/admin';
+import { swaggerSpec } from './swagger';
+
 
 dotenv.config();
 
