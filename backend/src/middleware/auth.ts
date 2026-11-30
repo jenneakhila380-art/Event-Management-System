@@ -28,3 +28,17 @@ export function authenticate(req: AuthRequest, res: Response, next: NextFunction
     res.status(401).json({ error: 'Invalid or expired token' });
   }
 }
+export function authorizeAdmin(
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): void {
+  if (!req.user || req.user.role !== 'admin') {
+    res.status(403).json({
+      error: 'Access denied. Admin privileges required.'
+    });
+    return;
+  }
+
+  next();
+}

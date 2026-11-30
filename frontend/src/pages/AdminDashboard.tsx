@@ -3,6 +3,15 @@ import { useState, useEffect } from 'react';
 import AdminSidebar from '../components/AdminSidebar';
 import '../styles/admin.css';
 
+interface Booking {
+  bookingId?: string | number;
+  totalPrice?: number;
+  ticketPrice?: number;
+  quantity?: number;
+  paymentStatus?: string;
+  status?: string;
+}
+
 interface RecentBooking {
   id: number;
   attendee_name: string;
@@ -24,32 +33,102 @@ function AdminDashboard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('http://localhost:5001/api/admin/stats')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data) {
-          setTotalEvents(data.totalEvents || 0);
-          setTotalBookings(data.totalBookings || 0);
-          setTotalRevenue(data.totalRevenue || 0);
-          setTotalUsers(data.totalUsers || 0);
-          setRecentBookings(data.recentBookings || []);
-        }
-        setLoading(false);
-      })
-      .catch(() => {
-        // Fallback to localStorage
-        const events = JSON.parse(localStorage.getItem('adminEvents') || '[]');
-        const bookings = JSON.parse(localStorage.getItem('myBookings') || '[]');
-        setTotalEvents(events.length + 6);
-        setTotalBookings(bookings.length);
-        const revenue = bookings.reduce((sum: number, b: any) => sum + Number(b.totalPrice || 0), 0);
+    const loadLocalData = () => {
+      try {
+        const events = JSON.parse(
+          localStorage.getItem('adminEvents') || '[]'
+        );
+
+        const bookings: Booking[] = JSON.parse(
+          localStorage.getItem('myBookings') || '[]'
+        );
+
+        setTotalEvents(Array.isArray(events) ? events.length : 0);
+
+        const safeBookings = Array.isArray(bookings) ? bookings : [];
+
+        const uniqueBookings = Array.from(
+          new Map(
+            safeBookings.map((booking, index) => [
+              booking.bookingId ?? `booking-${index}`,
+              booking
+            ])
+          ).values()
+        );
+
+        setTotalBookings(uniqueBookings.length);
+
+        const successfulBookings = uniqueBookings.filter((booking) => {
+          const status = (
+            booking.paymentStatus || booking.status || ''
+          ).toLowerCase();
+
+          return (
+            status.includes('success') ||
+            status.includes('paid') ||
+            status.includes('complete')
+          );
+        });
+
+        const revenue = successfulBookings.reduce((sum, booking) => {
+          const amount = Number(
+            booking.totalPrice ??
+            (
+              Number(booking.ticketPrice || 0) *
+              Number(booking.quantity || 1)
+            )
+          );
+
+          return sum + amount;
+        }, 0);
+
         setTotalRevenue(revenue);
+      } catch (error) {
+        console.error('Error loading local dashboard data:', error);
+      }
+    };
+
+    const loadDashboard = async () => {
+      try {
+        const token = localStorage.getItem('token');
+
+        const response = await fetch(
+          'http://localhost:5001/api/admin/stats',
+          {
+            headers: token
+              ? { Authorization: `Bearer ${token}` }
+              : {}
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error('Unable to load dashboard statistics');
+        }
+
+        const data = await response.json();
+
+        setTotalEvents(Number(data.totalEvents || 0));
+        setTotalBookings(Number(data.totalBookings || 0));
+        setTotalRevenue(Number(data.totalRevenue || 0));
+        setTotalUsers(Number(data.totalUsers || 0));
+        setRecentBookings(
+          Array.isArray(data.recentBookings) ? data.recentBookings : []
+        );
+      } catch (error) {
+        console.error('Using local dashboard data:', error);
+        loadLocalData();
+        setTotalUsers(2);
+        setRecentBookings([]);
+      } finally {
         setLoading(false);
-      });
+      }
+    };
+
+    loadDashboard();
   }, []);
 
   return (
-    <div className="admin-container">
+    <div className="admin-layout">
       <AdminSidebar />
 
       <main className="admin-main">
@@ -59,7 +138,9 @@ function AdminDashboard() {
         </div>
 
         {loading ? (
-          <p style={{ color: '#9ca3af', padding: '20px' }}>Loading analytics...</p>
+          <p style={{ color: '#9ca3af', padding: '20px' }}>
+            Loading analytics...
+          </p>
         ) : (
           <>
             <div className="admin-stats-grid">
@@ -77,24 +158,34 @@ function AdminDashboard() {
 
               <div className="stat-card">
                 <h3>Total Revenue</h3>
-                <p className="stat-number">₹{totalRevenue.toLocaleString()}</p>
+                <p className="stat-number">
+                  ₹{totalRevenue.toLocaleString('en-IN')}
+                </p>
                 <span className="stat-label">Gross Platform Sales</span>
               </div>
 
               <div className="stat-card">
                 <h3>Registered Users</h3>
-                <p className="stat-number">{totalUsers || 2}</p>
+                <p className="stat-number">{totalUsers}</p>
                 <span className="stat-label">Attendees & Organizers</span>
               </div>
             </div>
 
-            <div className="admin-actions" style={{ marginTop: '30px', display: 'flex', gap: '15px' }}>
+            <div
+              className="admin-actions"
+              style={{
+                marginTop: '30px',
+                display: 'flex',
+                gap: '15px'
+              }}
+            >
               <button
                 className="add-event-btn"
                 onClick={() => navigate('/admin/add-event')}
               >
                 + Add New Event
               </button>
+
               <button
                 className="add-event-btn"
                 style={{ background: 'rgba(255,255,255,0.08)' }}
@@ -104,16 +195,33 @@ function AdminDashboard() {
               </button>
             </div>
 
-            {/* Recent Bookings Feed */}
             <div className="admin-section" style={{ marginTop: '40px' }}>
-              <h2 style={{ fontSize: '20px', marginBottom: '15px' }}>Recent Bookings</h2>
+              <h2 style={{ fontSize: '20px', marginBottom: '15px' }}>
+                Recent Bookings
+              </h2>
+
               {recentBookings.length === 0 ? (
-                <p style={{ color: '#9ca3af' }}>No bookings recorded yet.</p>
+                <p style={{ color: '#9ca3af' }}>
+                  No backend bookings recorded yet.
+                </p>
               ) : (
                 <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', background: '#111629', borderRadius: '12px' }}>
+                  <table
+                    style={{
+                      width: '100%',
+                      borderCollapse: 'collapse',
+                      textAlign: 'left',
+                      background: '#111629',
+                      borderRadius: '12px'
+                    }}
+                  >
                     <thead>
-                      <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: '#9ca3af' }}>
+                      <tr
+                        style={{
+                          borderBottom: '1px solid rgba(255,255,255,0.08)',
+                          color: '#9ca3af'
+                        }}
+                      >
                         <th style={{ padding: '12px 16px' }}>Event</th>
                         <th style={{ padding: '12px 16px' }}>Attendee</th>
                         <th style={{ padding: '12px 16px' }}>Tickets</th>
@@ -121,17 +229,37 @@ function AdminDashboard() {
                         <th style={{ padding: '12px 16px' }}>Date</th>
                       </tr>
                     </thead>
+
                     <tbody>
-                      {recentBookings.map((b) => (
-                        <tr key={b.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                          <td style={{ padding: '12px 16px', fontWeight: 600 }}>{b.event_title}</td>
-                          <td style={{ padding: '12px 16px' }}>{b.attendee_name} ({b.attendee_email})</td>
-                          <td style={{ padding: '12px 16px' }}>{b.quantity}</td>
-                          <td style={{ padding: '12px 16px', color: '#4ade80' }}>
-                            {Number(b.total_price) === 0 ? 'Free' : `₹${b.total_price}`}
+                      {recentBookings.map((booking) => (
+                        <tr
+                          key={booking.id}
+                          style={{
+                            borderBottom: '1px solid rgba(255,255,255,0.04)'
+                          }}
+                        >
+                          <td style={{ padding: '12px 16px', fontWeight: 600 }}>
+                            {booking.event_title}
                           </td>
-                          <td style={{ padding: '12px 16px', color: '#9ca3af', fontSize: '13px' }}>
-                            {new Date(b.created_at).toLocaleDateString()}
+                          <td style={{ padding: '12px 16px' }}>
+                            {booking.attendee_name} ({booking.attendee_email})
+                          </td>
+                          <td style={{ padding: '12px 16px' }}>
+                            {booking.quantity}
+                          </td>
+                          <td style={{ padding: '12px 16px', color: '#4ade80' }}>
+                            {Number(booking.total_price) === 0
+                              ? 'Free'
+                              : `₹${booking.total_price}`}
+                          </td>
+                          <td
+                            style={{
+                              padding: '12px 16px',
+                              color: '#9ca3af',
+                              fontSize: '13px'
+                            }}
+                          >
+                            {new Date(booking.created_at).toLocaleDateString()}
                           </td>
                         </tr>
                       ))}

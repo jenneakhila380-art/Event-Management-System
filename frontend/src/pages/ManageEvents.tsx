@@ -7,25 +7,29 @@ import '../styles/admin.css';
 
 function ManageEvents() {
   const navigate = useNavigate();
+
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
 
-  const fetchEvents = () => {
+  const fetchEvents = async () => {
     setLoading(true);
-    fetch('http://localhost:5001/api/events')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data && data.events) {
-          setEvents(data.events);
-        } else {
-          setEvents(INITIAL_EVENTS);
-        }
-        setLoading(false);
-      })
-      .catch(() => {
-        setEvents(INITIAL_EVENTS);
-        setLoading(false);
-      });
+
+    try {
+      const response = await fetch('http://localhost:5001/api/events');
+
+      if (!response.ok) {
+        throw new Error('Unable to fetch events');
+      }
+
+      const data = await response.json();
+      setEvents(data.events || INITIAL_EVENTS);
+    } catch (error) {
+      console.error('Error fetching events:', error);
+      setEvents(INITIAL_EVENTS);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -33,70 +37,217 @@ function ManageEvents() {
   }, []);
 
   const handleDelete = async (id: number, title: string) => {
-    if (!window.confirm(`Are you sure you want to delete "${title}"?`)) return;
+    if (!window.confirm(`Are you sure you want to delete "${title}"?`)) {
+      return;
+    }
 
     try {
-      const res = await fetch(`http://localhost:5001/api/events/${id}`, {
-        method: 'DELETE'
-      });
-      if (res.ok) {
-        alert('Event deleted successfully from PostgreSQL!');
-        setEvents(events.filter((e) => e.id !== id));
+      const response = await fetch(
+        `http://localhost:5001/api/events/${id}`,
+        { method: 'DELETE' }
+      );
+
+      if (!response.ok) {
+        alert('Could not delete event from the server.');
+        return;
       }
-    } catch {
-      alert('Event deleted locally.');
-      setEvents(events.filter((e) => e.id !== id));
+
+      setEvents((previous) => previous.filter((event) => event.id !== id));
+      alert('Event deleted successfully!');
+    } catch (error) {
+      console.error('Delete error:', error);
+      alert('Server connection failed. Event was not deleted.');
+    }
+  };
+
+  const handleUpdate = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    if (!editingEvent) return;
+
+    try {
+      const response = await fetch(
+        `http://localhost:5001/api/events/${editingEvent.id}`,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(editingEvent)
+        }
+      );
+
+      if (!response.ok) {
+        alert('Could not update event. Please check the backend API.');
+        return;
+      }
+
+      setEvents((previous) =>
+        previous.map((event) =>
+          event.id === editingEvent.id ? editingEvent : event
+        )
+      );
+
+      setEditingEvent(null);
+      alert('Event updated successfully!');
+    } catch (error) {
+      console.error('Update error:', error);
+      alert('Server connection failed. Event was not updated.');
     }
   };
 
   return (
-    <div className="admin-container">
+    <div className="admin-layout">
       <AdminSidebar />
 
-      <main className="admin-main">
-        <div className="admin-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <main className="admin-dashboard">
+        <div className="admin-header">
           <div>
             <h1>Manage Events</h1>
-            <p>View, edit, or delete platform events stored in PostgreSQL.</p>
+            <p>View, edit, and manage all platform events.</p>
           </div>
-          <button className="add-event-btn" onClick={() => navigate('/admin/add-event')}>
-            + Add Event
+
+          <button onClick={() => navigate('/admin/add-event')}>
+            + Add New Event
           </button>
         </div>
 
+        {editingEvent && (
+          <form onSubmit={handleUpdate} className="admin-stat-card">
+            <h2>Edit Event</h2>
+
+            <label>Event Title</label>
+            <input
+              value={editingEvent.title}
+              onChange={(e) =>
+                setEditingEvent({
+                  ...editingEvent,
+                  title: e.target.value
+                })
+              }
+              required
+            />
+
+            <label>Description</label>
+            <textarea
+              value={editingEvent.description || ''}
+              onChange={(e) =>
+                setEditingEvent({
+                  ...editingEvent,
+                  description: e.target.value
+                })
+              }
+            />
+
+            <label>Category</label>
+            <input
+              value={editingEvent.category}
+              onChange={(e) =>
+                setEditingEvent({
+                  ...editingEvent,
+                  category: e.target.value
+                })
+              }
+              required
+            />
+
+            <label>Date</label>
+            <input
+              type="date"
+              value={String(editingEvent.event_date).slice(0, 10)}
+              onChange={(e) =>
+                setEditingEvent({
+                  ...editingEvent,
+                  event_date: e.target.value
+                })
+              }
+              required
+            />
+
+            <label>Location</label>
+            <input
+              value={editingEvent.location}
+              onChange={(e) =>
+                setEditingEvent({
+                  ...editingEvent,
+                  location: e.target.value
+                })
+              }
+              required
+            />
+
+            <label>Ticket Price (₹)</label>
+            <input
+              type="number"
+              min="0"
+              value={editingEvent.price}
+              onChange={(e) =>
+                setEditingEvent({
+                  ...editingEvent,
+                  price: Number(e.target.value)
+                })
+              }
+              required
+            />
+
+            <button type="submit">Save Changes</button>
+
+            <button
+              type="button"
+              onClick={() => setEditingEvent(null)}
+            >
+              Cancel
+            </button>
+          </form>
+        )}
+
+        <div className="admin-stat-card">
+          <h3>Total Events: {events.length}</h3>
+        </div>
+
         {loading ? (
-          <p style={{ color: '#9ca3af' }}>Loading events...</p>
+          <p>Loading events...</p>
+        ) : events.length === 0 ? (
+          <p>No events available. Add your first event!</p>
         ) : (
-          <div style={{ overflowX: 'auto', marginTop: '20px' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', background: '#111629', borderRadius: '12px' }}>
+          <div className="events-list">
+            <table>
               <thead>
-                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: '#9ca3af' }}>
-                  <th style={{ padding: '12px 16px' }}>Title</th>
-                  <th style={{ padding: '12px 16px' }}>Category</th>
-                  <th style={{ padding: '12px 16px' }}>Date</th>
-                  <th style={{ padding: '12px 16px' }}>Location</th>
-                  <th style={{ padding: '12px 16px' }}>Price</th>
-                  <th style={{ padding: '12px 16px', textAlign: 'right' }}>Actions</th>
+                <tr>
+                  <th>Event Name</th>
+                  <th>Category</th>
+                  <th>Date</th>
+                  <th>Location</th>
+                  <th>Price</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
+
               <tbody>
                 {events.map((event) => (
-                  <tr key={event.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                    <td style={{ padding: '12px 16px', fontWeight: 600 }}>{event.title}</td>
-                    <td style={{ padding: '12px 16px' }}>
-                      <span style={{ background: 'rgba(139, 92, 246, 0.2)', color: '#c084fc', padding: '4px 8px', borderRadius: '4px', fontSize: '12px' }}>
-                        {event.category.toUpperCase()}
-                      </span>
+                  <tr key={event.id}>
+                    <td>{event.title}</td>
+                    <td>{event.category}</td>
+                    <td>{event.event_date}</td>
+                    <td>{event.location}</td>
+                    <td>
+                      {Number(event.price) === 0
+                        ? 'Free'
+                        : `₹${event.price}`}
                     </td>
-                    <td style={{ padding: '12px 16px', color: '#cbd5e1' }}>{event.event_date}</td>
-                    <td style={{ padding: '12px 16px', color: '#9ca3af' }}>{event.location}</td>
-                    <td style={{ padding: '12px 16px', color: '#4ade80' }}>
-                      {Number(event.price) === 0 ? 'Free' : `₹${event.price}`}
-                    </td>
-                    <td style={{ padding: '12px 16px', textAlign: 'right' }}>
+                    <td>
                       <button
-                        onClick={() => handleDelete(event.id, event.title)}
-                        style={{ background: 'transparent', border: '1px solid rgba(239, 68, 68, 0.4)', color: '#f87171', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' }}
+                        onClick={() =>
+                          setEditingEvent({ ...event })
+                        }
+                      >
+                        Edit
+                      </button>
+
+                      <button
+                        onClick={() =>
+                          handleDelete(event.id, event.title)
+                        }
                       >
                         Delete
                       </button>

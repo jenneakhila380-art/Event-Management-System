@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import AdminSidebar from '../components/AdminSidebar';
 import '../styles/admin.css';
 
@@ -10,82 +10,135 @@ interface User {
   created_at: string;
 }
 
-function ManageUsers() {
+const ManageUsers: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
+  const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('all');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    fetch('http://localhost:5001/api/admin/users')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data && data.users) {
-          setUsers(data.users);
+    const fetchUsers = async () => {
+      try {
+        const token = localStorage.getItem('token');
+
+        const response = await fetch(
+          'http://localhost:5001/api/admin/users',
+          {
+            headers: {
+              Authorization: `Bearer ${token}`
+            }
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.message || data.error || 'Unable to fetch users'
+          );
         }
+
+        setUsers(data.users || []);
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Something went wrong'
+        );
+      } finally {
         setLoading(false);
-      })
-      .catch(() => {
-        setUsers([
-          { id: 1, name: 'Admin User', email: 'admin@eventify.com', role: 'organizer', created_at: new Date().toISOString() },
-          { id: 2, name: 'Test Attendee', email: 'user@eventify.com', role: 'attendee', created_at: new Date().toISOString() }
-        ]);
-        setLoading(false);
-      });
+      }
+    };
+
+    fetchUsers();
   }, []);
 
+  const filteredUsers = users.filter((user) => {
+    const matchesSearch =
+      user.name.toLowerCase().includes(search.toLowerCase()) ||
+      user.email.toLowerCase().includes(search.toLowerCase());
+
+    const matchesRole =
+      roleFilter === 'all' || user.role === roleFilter;
+
+    return matchesSearch && matchesRole;
+  });
+
   return (
-    <div className="admin-container">
+    <div className="admin-layout">
       <AdminSidebar />
 
-      <main className="admin-main">
-        <div className="admin-header">
-          <h1>Manage Users</h1>
-          <p>Registered attendees and event organizers in PostgreSQL.</p>
+      <main className="admin-dashboard">
+        <h1>Manage Users</h1>
+        <p>View and manage registered Eventify users.</p>
+
+        <div className="users-stat-card">
+          <h3>Total Users</h3>
+          <p>{users.length}</p>
         </div>
 
-        {loading ? (
-          <p style={{ color: '#9ca3af' }}>Loading users...</p>
-        ) : (
-          <div style={{ overflowX: 'auto', marginTop: '20px' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', background: '#111629', borderRadius: '12px' }}>
-              <thead>
-                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: '#9ca3af' }}>
-                  <th style={{ padding: '12px 16px' }}>User ID</th>
-                  <th style={{ padding: '12px 16px' }}>Name</th>
-                  <th style={{ padding: '12px 16px' }}>Email</th>
-                  <th style={{ padding: '12px 16px' }}>Role</th>
-                  <th style={{ padding: '12px 16px' }}>Joined Date</th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((u) => (
-                  <tr key={u.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                    <td style={{ padding: '12px 16px', color: '#9ca3af' }}>#{u.id}</td>
-                    <td style={{ padding: '12px 16px', fontWeight: 600 }}>{u.name}</td>
-                    <td style={{ padding: '12px 16px', color: '#cbd5e1' }}>{u.email}</td>
-                    <td style={{ padding: '12px 16px' }}>
-                      <span style={{
-                        background: u.role === 'organizer' ? 'rgba(234, 179, 8, 0.2)' : 'rgba(59, 130, 246, 0.2)',
-                        color: u.role === 'organizer' ? '#facc15' : '#60a5fa',
-                        padding: '4px 8px',
-                        borderRadius: '4px',
-                        fontSize: '12px',
-                        textTransform: 'capitalize'
-                      }}>
-                        {u.role}
-                      </span>
-                    </td>
-                    <td style={{ padding: '12px 16px', color: '#9ca3af', fontSize: '13px' }}>
-                      {new Date(u.created_at).toLocaleDateString()}
-                    </td>
+        <div className="users-list">
+          <h2>Registered Users</h2>
+
+          <input
+            type="text"
+            placeholder="Search by name or email..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+
+          <select
+            value={roleFilter}
+            onChange={(e) => setRoleFilter(e.target.value)}
+          >
+            <option value="all">All Roles</option>
+            <option value="admin">Admin</option>
+            <option value="organizer">Organizer</option>
+            <option value="attendee">Attendee</option>
+          </select>
+
+          {loading ? (
+            <p>Loading users...</p>
+          ) : error ? (
+            <p>{error}</p>
+          ) : filteredUsers.length === 0 ? (
+            <p>No users found.</p>
+          ) : (
+            <div style={{ overflowX: 'auto' }}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Registered Date</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                </thead>
+
+                <tbody>
+                  {filteredUsers.map((user) => (
+                    <tr key={user.id}>
+                      <td>{user.id}</td>
+                      <td>{user.name}</td>
+                      <td>{user.email}</td>
+                      <td>{user.role}</td>
+                      <td>
+                        {new Date(
+                          user.created_at
+                        ).toLocaleDateString('en-IN')}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </main>
     </div>
   );
-}
+};
 
 export default ManageUsers;

@@ -56,7 +56,7 @@ export async function seedDb() {
     await pool.query(`
       INSERT INTO users (name, email, password_hash, role)
       VALUES 
-        ('Admin User', 'admin@eventify.com', $1, 'organizer'),
+        ('Admin User', 'admin@eventify.com', $1, 'admin'),
         ('Test Attendee', 'user@eventify.com', $1, 'attendee')
     `, [defaultPassword]);
     console.log('Seeded demo users.');

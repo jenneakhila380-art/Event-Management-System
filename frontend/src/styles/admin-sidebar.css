@@ -1,6 +1,7 @@
 .admin-sidebar {
   width: 260px;
   min-height: 100vh;
+  height: 100vh;
   background: #111629;
   border-right: 1px solid rgba(255, 255, 255, 0.08);
   color: white;
@@ -8,6 +9,10 @@
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
+  position: sticky;
+  top: 0;
+  flex-shrink: 0;
+  overflow-y: auto;
 }
 
 .sidebar-logo {
@@ -21,6 +26,7 @@
   font-size: 22px;
   font-weight: 800;
   letter-spacing: -0.5px;
+  margin-bottom: 5px;
 }
 
 .sidebar-logo p {
@@ -51,10 +57,15 @@
 .sidebar-menu a:hover {
   background: rgba(139, 92, 246, 0.12);
   color: #c084fc;
+  transform: translateX(4px);
 }
 
 .sidebar-menu a.active {
-  background: linear-gradient(135deg, rgba(139, 92, 246, 0.25), rgba(192, 132, 252, 0.15));
+  background: linear-gradient(
+    135deg,
+    rgba(139, 92, 246, 0.25),
+    rgba(192, 132, 252, 0.15)
+  );
   color: #f8fafc;
   border-left: 3px solid #8b5cf6;
   font-weight: 600;
@@ -70,9 +81,38 @@
   cursor: pointer;
   font-size: 14px;
   font-weight: 600;
-  transition: all 0.2s;
+  transition: all 0.2s ease;
 }
 
 .sidebar-logout:hover {
   background: rgba(239, 68, 68, 0.2);
+}
+
+@media (max-width: 768px) {
+  .admin-sidebar {
+    width: 100%;
+    height: auto;
+    min-height: auto;
+    position: relative;
+    padding: 18px;
+  }
+
+  .sidebar-logo {
+    margin-bottom: 18px;
+  }
+
+  .sidebar-menu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .sidebar-menu a {
+    padding: 11px 8px;
+    font-size: 13px;
+  }
+
+  .sidebar-logout {
+    margin-top: 18px;
+  }
 }

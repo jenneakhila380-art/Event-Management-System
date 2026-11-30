@@ -1,106 +1,287 @@
-import { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import AdminSidebar from '../components/AdminSidebar';
 import '../styles/admin.css';
 
-interface Payment {
-  paymentId: number;
-  attendee_name: string;
-  attendee_email: string;
-  quantity: number;
-  total_price: number;
-  date: string;
-  eventTitle: string;
-  status: string;
-  method: string;
+interface Booking {
+  bookingId?: string | number;
+  paymentId?: number;
+  id?: number;
+  transactionId?: string;
+  attendeeName?: string;
+  attendeeEmail?: string;
+  attendee_name?: string;
+  attendee_email?: string;
+  eventTitle?: string;
+  eventName?: string;
+  quantity?: number;
+  totalPrice?: number;
+  total_price?: number;
+  ticketPrice?: number;
+  paymentStatus?: string;
+  status?: string;
+  paymentMethod?: string;
+  method?: string;
+  bookingDate?: string;
+  paymentDate?: string;
+  date?: string;
 }
 
-function ManagePayments() {
-  const [payments, setPayments] = useState<Payment[]>([]);
+const ManagePayments: React.FC = () => {
+  const [payments, setPayments] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('http://localhost:5001/api/admin/payments')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data && data.payments) {
-          setPayments(data.payments);
-        }
-        setLoading(false);
-      })
-      .catch(() => {
-        const bookings = JSON.parse(localStorage.getItem('myBookings') || '[]');
-        setPayments(
-          bookings.map((b: any, idx: number) => ({
-            paymentId: b.bookingId || idx + 1,
-            attendee_name: b.attendeeName || 'Attendee',
-            attendee_email: b.attendeeEmail || 'guest@eventify.com',
-            quantity: b.quantity || 1,
-            total_price: b.totalPrice || 0,
-            date: b.bookingDate || new Date().toISOString(),
-            eventTitle: b.eventTitle || 'Event',
-            status: 'Completed',
-            method: 'Credit Card / UPI'
-          }))
+    const loadPayments = async () => {
+      try {
+        const response = await fetch(
+          'http://localhost:5001/api/admin/payments'
         );
+
+        if (!response.ok) {
+          throw new Error('Payment API unavailable');
+        }
+
+        const data = await response.json();
+
+        if (Array.isArray(data.payments)) {
+          setPayments(removeDuplicates(data.payments));
+        } else {
+          loadLocalPayments();
+        }
+      } catch (error) {
+        console.error('Error loading payments:', error);
+        loadLocalPayments();
+      } finally {
         setLoading(false);
-      });
+      }
+    };
+
+    const removeDuplicates = (records: Booking[]) => {
+      return Array.from(
+        new Map(
+          records.map((payment, index) => [
+            payment.bookingId ??
+              payment.paymentId ??
+              payment.id ??
+              payment.transactionId ??
+              `record-${index}`,
+            payment
+          ])
+        ).values()
+      ).reverse();
+    };
+
+    const loadLocalPayments = () => {
+      try {
+        const savedBookings = JSON.parse(
+          localStorage.getItem('myBookings') || '[]'
+        );
+
+        setPayments(
+          removeDuplicates(
+            Array.isArray(savedBookings) ? savedBookings : []
+          )
+        );
+      } catch (error) {
+        console.error('Error reading local payments:', error);
+        setPayments([]);
+      }
+    };
+
+    loadPayments();
   }, []);
 
+  const getAmount = (payment: Booking) => {
+    if (payment.totalPrice !== undefined) {
+      return Number(payment.totalPrice);
+    }
+
+    if (payment.total_price !== undefined) {
+      return Number(payment.total_price);
+    }
+
+    return (
+      Number(payment.ticketPrice ?? 0) *
+      Number(payment.quantity ?? 1)
+    );
+  };
+
+  const getStatus = (payment: Booking) => {
+    const status = (
+      payment.paymentStatus || payment.status || ''
+    ).toLowerCase();
+
+    if (
+      status.includes('success') ||
+      status.includes('paid') ||
+      status.includes('complete')
+    ) {
+      return 'Successful';
+    }
+
+    if (status.includes('pending')) {
+      return 'Pending';
+    }
+
+    if (status.includes('fail')) {
+      return 'Failed';
+    }
+
+    return 'Unknown';
+  };
+
+  const successfulPayments = payments.filter(
+    (payment) => getStatus(payment) === 'Successful'
+  );
+
+  const pendingPayments = payments.filter(
+    (payment) => getStatus(payment) === 'Pending'
+  );
+
+  const totalRevenue = successfulPayments.reduce(
+    (total, payment) => total + getAmount(payment),
+    0
+  );
+
   return (
-    <div className="admin-container">
+    <div className="admin-layout">
       <AdminSidebar />
 
-      <main className="admin-main">
+      <main className="admin-dashboard">
         <div className="admin-header">
-          <h1>Manage Payments</h1>
-          <p>Transaction logs and revenue receipts from PostgreSQL bookings.</p>
+          <div>
+            <h1>Manage Payments</h1>
+            <p>View booking transactions and payment information.</p>
+          </div>
         </div>
 
-        {loading ? (
-          <p style={{ color: '#9ca3af' }}>Loading payment records...</p>
-        ) : payments.length === 0 ? (
-          <p style={{ color: '#9ca3af' }}>No payment records found.</p>
-        ) : (
-          <div style={{ overflowX: 'auto', marginTop: '20px' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', background: '#111629', borderRadius: '12px' }}>
-              <thead>
-                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', color: '#9ca3af' }}>
-                  <th style={{ padding: '12px 16px' }}>Invoice ID</th>
-                  <th style={{ padding: '12px 16px' }}>Event</th>
-                  <th style={{ padding: '12px 16px' }}>Payer</th>
-                  <th style={{ padding: '12px 16px' }}>Amount</th>
-                  <th style={{ padding: '12px 16px' }}>Method</th>
-                  <th style={{ padding: '12px 16px' }}>Status</th>
-                  <th style={{ padding: '12px 16px' }}>Date</th>
-                </tr>
-              </thead>
-              <tbody>
-                {payments.map((p) => (
-                  <tr key={p.paymentId} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                    <td style={{ padding: '12px 16px', color: '#9ca3af' }}>#INV-{p.paymentId}</td>
-                    <td style={{ padding: '12px 16px', fontWeight: 600 }}>{p.eventTitle}</td>
-                    <td style={{ padding: '12px 16px' }}>{p.attendee_name}</td>
-                    <td style={{ padding: '12px 16px', color: '#4ade80', fontWeight: 600 }}>
-                      {Number(p.total_price) === 0 ? 'Free' : `₹${p.total_price}`}
-                    </td>
-                    <td style={{ padding: '12px 16px', color: '#cbd5e1' }}>{p.method}</td>
-                    <td style={{ padding: '12px 16px' }}>
-                      <span style={{ background: 'rgba(34, 197, 94, 0.2)', color: '#4ade80', padding: '4px 8px', borderRadius: '4px', fontSize: '12px' }}>
-                        {p.status}
-                      </span>
-                    </td>
-                    <td style={{ padding: '12px 16px', color: '#9ca3af', fontSize: '13px' }}>
-                      {new Date(p.date).toLocaleDateString()}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div className="payment-stats">
+          <div className="payment-stat-card">
+            <h3>Total Payments</h3>
+            <p>{payments.length}</p>
           </div>
-        )}
+
+          <div className="payment-stat-card">
+            <h3>Total Revenue</h3>
+            <p>₹{totalRevenue.toLocaleString('en-IN')}</p>
+          </div>
+
+          <div className="payment-stat-card">
+            <h3>Successful</h3>
+            <p>{successfulPayments.length}</p>
+          </div>
+
+          <div className="payment-stat-card">
+            <h3>Pending</h3>
+            <p>{pendingPayments.length}</p>
+          </div>
+        </div>
+
+        <div className="payment-list-card">
+          <h2>Payment Transactions</h2>
+
+          {loading ? (
+            <p className="no-payments">Loading payment records...</p>
+          ) : payments.length === 0 ? (
+            <p className="no-payments">
+              No payment records available yet.
+            </p>
+          ) : (
+            <div style={{ overflowX: 'auto' }}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Transaction ID</th>
+                    <th>Attendee</th>
+                    <th>Email</th>
+                    <th>Event</th>
+                    <th>Amount</th>
+                    <th>Method</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {payments.map((payment, index) => {
+                    const status = getStatus(payment);
+
+                    return (
+                      <tr
+                        key={
+                          payment.bookingId ??
+                          payment.paymentId ??
+                          payment.id ??
+                          index
+                        }
+                      >
+                        <td>
+                          {payment.transactionId ||
+                            payment.paymentId ||
+                            payment.bookingId ||
+                            'N/A'}
+                        </td>
+
+                        <td>
+                          {payment.attendeeName ||
+                            payment.attendee_name ||
+                            'N/A'}
+                        </td>
+
+                        <td>
+                          {payment.attendeeEmail ||
+                            payment.attendee_email ||
+                            'N/A'}
+                        </td>
+
+                        <td>
+                          {payment.eventTitle ||
+                            payment.eventName ||
+                            'N/A'}
+                        </td>
+
+                        <td>
+                          {getAmount(payment) === 0
+                            ? 'Free'
+                            : `₹${getAmount(payment).toLocaleString('en-IN')}`}
+                        </td>
+
+                        <td>
+                          {payment.paymentMethod ||
+                            payment.method ||
+                            'N/A'}
+                        </td>
+
+                        <td>
+                          <span
+                            className={`payment-status ${status.toLowerCase()}`}
+                          >
+                            {status}
+                          </span>
+                        </td>
+
+                        <td>
+                          {payment.paymentDate ||
+                          payment.bookingDate ||
+                          payment.date
+                            ? new Date(
+                                payment.paymentDate ||
+                                  payment.bookingDate ||
+                                  payment.date!
+                              ).toLocaleDateString('en-IN')
+                            : 'N/A'}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </main>
     </div>
   );
-}
+};
 
 export default ManagePayments;

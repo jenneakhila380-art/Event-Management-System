@@ -17,6 +17,10 @@ function AdminSidebar() {
           <span>Dashboard</span>
         </NavLink>
 
+        <NavLink to="/admin/add-event">
+          ➕ Add New Event
+        </NavLink>
+
         <NavLink to="/admin/users">
           <span className="material-symbols-outlined text-[19px]">group</span>
           <span>Manage Users</span>

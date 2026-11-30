@@ -10,6 +10,7 @@ import registrationsRoutes from './routes/registrations';
 import adminRoutes from './routes/admin';
 import { swaggerSpec } from './swagger';
 
+
 dotenv.config();
 
 const app = express();
@@ -40,7 +41,7 @@ app.get('/api/health', async (_req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/events', eventsRoutes);
 app.use('/api/registrations', registrationsRoutes);
-app.use('/api/admin', adminRoutes);
+app.use('/api/admin',adminRoutes);
 
 // Root route redirects to Swagger UI
 app.get('/', (_req, res) => {

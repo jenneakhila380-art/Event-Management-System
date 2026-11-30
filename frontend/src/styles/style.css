@@ -764,3 +764,81 @@ input {
         font-size: 12px;
     }
 }
+/* ===== ATTENDEE / ORGANIZER ROLE CARDS ===== */
+
+.role-heading {
+  display: block;
+  margin-bottom: 10px;
+}
+
+.role-selection {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.role-option {
+  position: relative;
+  display: block;
+  margin: 0;
+  cursor: pointer;
+}
+
+.role-option input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.role-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 115px;
+  padding: 14px 8px;
+  border: 2px solid #334155;
+  border-radius: 12px;
+  background: rgba(30, 41, 59, 0.5);
+  color: #f8fafc;
+  text-align: center;
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+}
+
+.role-icon {
+  font-size: 28px;
+}
+
+.role-card strong {
+  font-size: 15px;
+}
+
+.role-card small {
+  color: #cbd5e1;
+  font-size: 11px;
+}
+
+.role-option input:checked + .role-card {
+  border-color: #8b5cf6;
+  background: rgba(139, 92, 246, 0.18);
+  box-shadow: 0 0 12px rgba(139, 92, 246, 0.2);
+}
+
+.role-option:hover .role-card {
+  border-color: #a78bfa;
+}
+
+.role-option input:focus-visible + .role-card {
+  outline: 2px solid #c084fc;
+  outline-offset: 3px;
+}
+
+@media (max-width: 400px) {
+  .role-selection {
+    grid-template-columns: 1fr;
+  }
+}

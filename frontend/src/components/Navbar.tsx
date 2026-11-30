@@ -6,16 +6,30 @@ import { useTheme } from '../context/ThemeContext';
 export const Navbar: React.FC = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(getAuthUser());
+  const [isApprovedOrganizer, setIsApprovedOrganizer] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
     const handleAuthChange = () => {
-      setUser(getAuthUser());
+      const current = getAuthUser();
+      setUser(current);
+      if (current) {
+        setIsApprovedOrganizer(current.role === 'organizer');
+      } else {
+        setIsApprovedOrganizer(false);
+      }
     };
-    window.addEventListener('authChange', handleAuthChange);
-    return () => window.removeEventListener('authChange', handleAuthChange);
+
+    window.addEventListener('auth-changed', handleAuthChange);
+    window.addEventListener('storage', handleAuthChange);
+    handleAuthChange();
+
+    return () => {
+      window.removeEventListener('auth-changed', handleAuthChange);
+      window.removeEventListener('storage', handleAuthChange);
+    };
   }, []);
 
   const toggleMenu = () => setMenuOpen(!menuOpen);
@@ -23,6 +37,7 @@ export const Navbar: React.FC = () => {
 
   const handleLogout = () => {
     clearAuthSession();
+    setUser(null);
     closeMenu();
     navigate('/login');
   };
@@ -36,7 +51,7 @@ export const Navbar: React.FC = () => {
         <div className="flex items-center gap-8 lg:gap-12">
           <Link to="/" className="flex items-center gap-2 group" onClick={closeMenu}>
             <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-primary to-secondary flex items-center justify-center shadow-[0_0_15px_rgba(208,188,255,0.4)]">
-              <span className="material-symbols-outlined text-surface font-bold text-xl">confirmation_number</span>
+              <span className="material-symbols-outlined text-white font-bold text-xl">confirmation_number</span>
             </div>
             <span className="font-display text-xl font-extrabold tracking-tight text-gray-900 dark:text-on-surface">
               Event<span className="text-purple-600 dark:text-primary drop-shadow-[0_0_12px_rgba(208,188,255,0.45)]">ify</span>
@@ -70,40 +85,38 @@ export const Navbar: React.FC = () => {
                 My Bookings
               </Link>
             )}
+            {user && (user.role === 'organizer' || isApprovedOrganizer) && (
+              <Link
+                to="/organizer/dashboard"
+                className={`transition-colors ${isActive('/organizer/dashboard') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
+              >
+                Organizer
+              </Link>
+            )}
             {user?.role === 'organizer' && (
               <Link
                 to="/admin"
                 className={`transition-colors ${isActive('/admin') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
               >
-                Admin Dashboard
+                Admin
               </Link>
             )}
           </nav>
         </div>
 
-        {/* Right side CTAs, Theme Toggle & User Profile */}
+        {/* Right Action Block */}
         <div className="flex items-center gap-3">
-          {/* Theme Toggle Button */}
+          {/* Light / Dark Mode Toggle */}
           <button
             onClick={toggleTheme}
-            aria-label="Toggle Theme"
-            className="p-2 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-surface-container dark:hover:bg-surface-container-high text-gray-700 dark:text-on-surface-variant transition-colors flex items-center justify-center border border-gray-200 dark:border-white/5"
-            title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            className="w-10 h-10 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-surface-container dark:hover:bg-surface-container-high border border-gray-200 dark:border-white/5 flex items-center justify-center text-gray-700 dark:text-on-surface transition-all cursor-pointer"
+            title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
+            aria-label="Toggle theme"
           >
-            <span className="material-symbols-outlined text-lg">
+            <span className="material-symbols-outlined text-[20px]">
               {theme === 'dark' ? 'light_mode' : 'dark_mode'}
             </span>
           </button>
-
-          {user?.role === 'organizer' && (
-            <Link
-              to="/admin/add-event"
-              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gradient-to-r from-primary-container to-secondary text-white dark:text-on-primary-container font-semibold text-xs shadow-md hover:scale-[1.02] transition-transform"
-            >
-              <span className="material-symbols-outlined text-sm">add</span>
-              Host Event
-            </Link>
-          )}
 
           {user ? (
             <div className="flex items-center gap-3 pl-2">
@@ -162,6 +175,9 @@ export const Navbar: React.FC = () => {
           {user && (
             <Link to="/my-bookings" onClick={closeMenu} className="block text-sm py-1.5 text-gray-800 dark:text-on-surface">My Bookings</Link>
           )}
+          {user && (user.role === 'organizer' || isApprovedOrganizer) && (
+            <Link to="/organizer/dashboard" onClick={closeMenu} className="block text-sm py-1.5 text-purple-600 dark:text-primary">Organizer Dashboard</Link>
+          )}
           {user?.role === 'organizer' && (
             <Link to="/admin" onClick={closeMenu} className="block text-sm py-1.5 text-purple-600 dark:text-primary">Admin Dashboard</Link>
           )}
@@ -170,3 +186,5 @@ export const Navbar: React.FC = () => {
     </header>
   );
 };
+
+export default Navbar;
