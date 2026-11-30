@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { getAuthUser } from '../utils/auth';
-import '../styles/booking.css';
 
 interface Booking {
   bookingId: number;
@@ -52,13 +51,9 @@ function MyBookings() {
           }));
         }
       }
-    } catch {
-      // Offline fallback
-    }
+    } catch {}
 
-    // Merge with localStorage bookings to avoid losing anything
     const localBookings: Booking[] = JSON.parse(localStorage.getItem('myBookings') || '[]');
-
     const combinedMap = new Map<number, Booking>();
     apiBookings.forEach((b) => combinedMap.set(b.bookingId, b));
     localBookings.forEach((b) => {
@@ -82,9 +77,7 @@ function MyBookings() {
       await fetch(`http://localhost:5001/api/registrations/${bookingId}`, {
         method: 'DELETE',
       });
-    } catch {
-      // Local removal
-    }
+    } catch {}
 
     const updated = bookings.filter((b) => b.bookingId !== bookingId);
     setBookings(updated);
@@ -92,84 +85,101 @@ function MyBookings() {
   };
 
   return (
-    <div className="my-bookings-container">
-      <div className="my-bookings-header">
-        <h1>My Bookings</h1>
-        <p>Manage your event tickets in one place.</p>
+    <div className="relative pt-28 pb-20 min-h-screen">
+      <div className="max-w-5xl mx-auto px-6">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-10 pb-6 border-b border-white/5">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-widest text-primary">ATTENDEE VAULT</span>
+            <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-on-surface mt-1">
+              My <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">Event Passes</span>
+            </h1>
+            <p className="text-xs text-on-surface-variant mt-1">
+              Your verified registrations with cryptographic booking passes.
+            </p>
+          </div>
+
+          <Link
+            to="/events"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container hover:bg-surface-container-high border border-white/5 text-xs font-semibold transition-colors"
+          >
+            <span className="material-symbols-outlined text-sm">add</span>
+            <span>Discover More Events</span>
+          </Link>
+        </div>
+
+        {loading ? (
+          <div className="text-center py-20 text-on-surface-variant">
+            <p>Loading your event passes...</p>
+          </div>
+        ) : bookings.length === 0 ? (
+          <div className="text-center py-24 rounded-3xl bg-surface-container/50 border border-white/5">
+            <span className="material-symbols-outlined text-5xl text-outline mb-3">confirmation_number</span>
+            <h2 className="font-display font-bold text-xl text-on-surface">No Bookings Yet</h2>
+            <p className="text-xs text-on-surface-variant max-w-sm mx-auto mt-2 mb-6">
+              You haven't reserved any tickets yet. Explore upcoming festivals and summits to get started!
+            </p>
+            <button
+              onClick={() => navigate('/events')}
+              className="px-6 py-3 rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary-container font-bold text-xs shadow-lg"
+            >
+              Explore Events Now
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {bookings.map((booking) => (
+              <div
+                key={booking.bookingId}
+                className="rounded-3xl bg-surface-container/80 border border-white/5 p-6 backdrop-blur-xl shadow-xl flex flex-col justify-between hover:border-primary/30 transition-all"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-3 mb-4">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-container/30 text-tertiary font-bold text-[11px]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse" />
+                      CONFIRMED PASS
+                    </span>
+                    <span className="text-[11px] font-mono text-outline">#{booking.bookingId}</span>
+                  </div>
+
+                  <h3 className="font-display font-bold text-xl text-on-surface">{booking.eventTitle}</h3>
+
+                  <div className="mt-4 space-y-2 text-xs text-on-surface-variant">
+                    <p className="flex items-center gap-2">
+                      <span className="material-symbols-outlined text-sm text-primary">calendar_today</span>
+                      <span>{booking.eventDate}</span>
+                    </p>
+                    <p className="flex items-center gap-2">
+                      <span className="material-symbols-outlined text-sm text-secondary">location_on</span>
+                      <span>{booking.eventLocation}</span>
+                    </p>
+                    <p className="flex items-center gap-2">
+                      <span className="material-symbols-outlined text-sm text-outline">badge</span>
+                      <span>{booking.attendeeName} ({booking.quantity} {booking.quantity > 1 ? 'tickets' : 'ticket'})</span>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-6 pt-4 border-t border-white/5 flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] text-outline uppercase font-semibold">Total Paid</span>
+                    <p className="text-base font-bold text-tertiary">
+                      {booking.totalPrice === 0 ? 'Free' : `₹${booking.totalPrice}`}
+                    </p>
+                  </div>
+
+                  <button
+                    onClick={() => handleCancelBooking(booking.bookingId)}
+                    className="px-3.5 py-1.5 rounded-lg border border-red-500/30 text-red-400 hover:bg-red-500/10 text-xs font-semibold transition-colors"
+                  >
+                    Cancel Pass
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
-
-      {loading ? (
-        <div style={{ textAlign: 'center', padding: '60px 20px', color: '#9ca3af' }}>
-          <h2>Loading your bookings...</h2>
-        </div>
-      ) : bookings.length === 0 ? (
-        <div className="no-bookings">
-          <h2>No Bookings Yet</h2>
-          <p>
-            You haven't booked any events yet.
-            Start exploring and find your next experience!
-          </p>
-
-          <button onClick={() => navigate('/events')}>
-            Explore Events
-          </button>
-        </div>
-      ) : (
-        <div className="bookings-list">
-          {bookings.map((booking) => (
-            <div key={booking.bookingId} className="booking-card">
-              <div className="booking-card-header">
-                <h2>{booking.eventTitle}</h2>
-                <span className="booking-status">Confirmed</span>
-              </div>
-
-              <div className="booking-card-details">
-                <p>
-                  <strong>Date:</strong> {booking.eventDate}
-                </p>
-
-                <p>
-                  <strong>Location:</strong> {booking.eventLocation}
-                </p>
-
-                <p>
-                  <strong>Tickets:</strong> {booking.quantity}
-                </p>
-
-                <p>
-                  <strong>Total Paid:</strong>{' '}
-                  {booking.totalPrice === 0 ? 'Free' : `₹${booking.totalPrice}`}
-                </p>
-
-                <p>
-                  <strong>Attendee:</strong> {booking.attendeeName} ({booking.attendeeEmail})
-                </p>
-
-                <p className="booking-id">
-                  <strong>Booking ID:</strong> #{booking.bookingId}
-                </p>
-              </div>
-
-              <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'flex-end' }}>
-                <button
-                  onClick={() => handleCancelBooking(booking.bookingId)}
-                  style={{
-                    background: 'transparent',
-                    border: '1px solid rgba(239, 68, 68, 0.4)',
-                    color: '#f87171',
-                    padding: '8px 14px',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    fontSize: '13px'
-                  }}
-                >
-                  Cancel Booking
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

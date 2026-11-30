@@ -65,7 +65,8 @@ const Navbar: React.FC = () => {
     navigate('/login');
   };
 
-  const isExplore = location.pathname === '/events';
+  const sectionLink = (section: string) =>
+    location.pathname === '/' ? `#${section}` : `/#${section}`;
 
   return (
     <header className="navbar">
@@ -97,17 +98,11 @@ const Navbar: React.FC = () => {
           </Link>
         )}
 
-        <a
-          href={isExplore ? '/#categories' : '#categories'}
-          onClick={closeMenu}
-        >
+        <a href={sectionLink('categories')} onClick={closeMenu}>
           Categories
         </a>
 
-        <a
-          href={isExplore ? '/#about' : '#about'}
-          onClick={closeMenu}
-        >
+        <a href={sectionLink('about')} onClick={closeMenu}>
           About
         </a>
       </nav>
