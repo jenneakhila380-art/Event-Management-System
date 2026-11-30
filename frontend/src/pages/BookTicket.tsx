@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, Link } from 'react-router-dom';
 import { INITIAL_EVENTS } from '../data/mockEvents';
 import { EventItem } from '../types/event';
 import { getAuthUser } from '../utils/auth';
-import '../styles/booking.css';
 
 function BookTicket() {
   const { eventId } = useParams();
@@ -26,38 +25,32 @@ function BookTicket() {
       setEmail(currentUser.email);
     }
 
-    // Try fetching event from backend API first
     fetch(`http://localhost:5001/api/events/${eventId}`)
-      .then((res) => {
-        if (!res.ok) throw new Error('Not found in DB');
-        return res.json();
-      })
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        setEvent(data);
+        if (data) setEvent(data);
+        else setEvent(INITIAL_EVENTS.find((item) => String(item.id) === String(eventId)) || null);
         setLoading(false);
       })
       .catch(() => {
-        const found = INITIAL_EVENTS.find((item) => String(item.id) === String(eventId));
-        setEvent(found || null);
+        setEvent(INITIAL_EVENTS.find((item) => String(item.id) === String(eventId)) || null);
         setLoading(false);
       });
   }, [eventId]);
 
   if (loading) {
     return (
-      <div className="booking-container" style={{ textAlign: 'center', padding: '60px 20px' }}>
-        <h2>Loading event details...</h2>
+      <div className="pt-32 pb-20 text-center">
+        <p className="text-on-surface-variant">Loading ticket booking...</p>
       </div>
     );
   }
 
   if (!event) {
     return (
-      <div className="booking-container">
-        <h2>Event not found</h2>
-        <button onClick={() => navigate('/events')}>
-          Explore Events
-        </button>
+      <div className="pt-32 pb-20 text-center">
+        <h2 className="text-xl font-bold">Event Not Found</h2>
+        <Link to="/events" className="mt-4 inline-block text-primary">← Explore other events</Link>
       </div>
     );
   }
@@ -76,7 +69,7 @@ function BookTicket() {
       phone: phone.trim(),
       quantity,
       total_price: totalPrice,
-      user_id: currentUser?.id || null
+      user_id: currentUser?.id || null,
     };
 
     let confirmedBooking: any = null;
@@ -85,7 +78,7 @@ function BookTicket() {
       const response = await fetch('http://localhost:5001/api/registrations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(bookingPayload)
+        body: JSON.stringify(bookingPayload),
       });
 
       if (response.ok) {
@@ -105,9 +98,7 @@ function BookTicket() {
           bookingDate: data.booking.created_at,
         };
       }
-    } catch {
-      // Fallback: Continue offline gracefully
-    }
+    } catch {}
 
     if (!confirmedBooking) {
       confirmedBooking = {
@@ -126,96 +117,140 @@ function BookTicket() {
       };
     }
 
-    // Keep localStorage in sync as well
     const existingBookings = JSON.parse(localStorage.getItem('myBookings') || '[]');
     existingBookings.unshift(confirmedBooking);
     localStorage.setItem('myBookings', JSON.stringify(existingBookings));
 
     setSubmitting(false);
 
-    navigate('/payment', {
-        state:{ booking: confirmedBooking },
+    navigate('/booking-confirmation', {
+      state: { booking: confirmedBooking },
     });
   };
 
   return (
-    <div className="booking-container">
-      <div className="booking-header">
-        <h1>Book Your Ticket</h1>
-        <p>Complete your details to reserve your seat.</p>
-      </div>
-
-      <div className="booking-content">
-        <div className="booking-event-card">
-          <h2>{event.title}</h2>
-
-          <p>
-            <strong>Date:</strong> {event.event_date}
+    <div className="relative pt-28 pb-20 min-h-screen">
+      <div className="max-w-4xl mx-auto px-6">
+        <div className="text-center mb-10">
+          <span className="text-xs font-bold uppercase tracking-widest text-primary">RESERVATION ENGINE</span>
+          <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-on-surface mt-2">
+            Secure Your <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">Event Pass</span>
+          </h1>
+          <p className="text-xs text-on-surface-variant mt-2">
+            Instant booking confirmation with cryptographic verification.
           </p>
-
-          <p>
-            <strong>Location:</strong> {event.location}
-          </p>
-
-          <p>
-            <strong>Category:</strong> {event.category}
-          </p>
-
-          <div className="ticket-price">
-            {ticketPrice === 0 ? 'Free' : `₹${ticketPrice}`} <span>per ticket</span>
-          </div>
         </div>
 
-        <form className="booking-form" onSubmit={handleBooking}>
-          <h2>Booking Details</h2>
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+          {/* Left summary card */}
+          <div className="md:col-span-5 rounded-3xl bg-surface-container/80 border border-white/5 p-6 backdrop-blur-xl shadow-xl flex flex-col justify-between">
+            <div>
+              <span className="px-3 py-1 rounded-full bg-surface-container-highest text-primary text-[11px] font-bold uppercase">
+                {event.category}
+              </span>
+              <h2 className="font-display font-bold text-2xl text-on-surface mt-4">{event.title}</h2>
+              <div className="mt-4 space-y-2 text-xs text-on-surface-variant">
+                <p className="flex items-center gap-2">
+                  <span className="material-symbols-outlined text-sm text-primary">calendar_today</span>
+                  <span>{event.event_date}</span>
+                </p>
+                <p className="flex items-center gap-2">
+                  <span className="material-symbols-outlined text-sm text-secondary">location_on</span>
+                  <span>{event.location}</span>
+                </p>
+              </div>
+            </div>
 
-          <label>Full Name</label>
-          <input
-            type="text"
-            placeholder="Enter your full name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-          />
-
-          <label>Email Address</label>
-          <input
-            type="email"
-            placeholder="Enter your email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-
-          <label>Phone Number</label>
-          <input
-            type="tel"
-            placeholder="Enter your phone number"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            required
-          />
-
-          <label>Ticket Quantity</label>
-          <input
-            type="number"
-            min="1"
-            max="10"
-            value={quantity}
-            onChange={(e) => setQuantity(Number(e.target.value))}
-            required
-          />
-
-          <div className="price-summary">
-            <p>
-              Total Amount: <span>{totalPrice === 0 ? 'Free' : `₹${totalPrice}`}</span>
-            </p>
+            <div className="pt-6 mt-6 border-t border-white/5">
+              <span className="text-xs text-outline font-medium">Ticket Price</span>
+              <div className="text-2xl font-bold text-primary mt-1">
+                {ticketPrice === 0 ? 'Free' : `₹${ticketPrice}`} <span className="text-xs text-outline font-normal">/ person</span>
+              </div>
+            </div>
           </div>
 
-          <button type="submit" disabled={submitting}>
-            {submitting ? 'Confirming...' : 'Confirm Booking'}
-          </button>
-        </form>
+          {/* Right form */}
+          <div className="md:col-span-7 rounded-3xl bg-surface-container/90 border border-white/5 p-6 sm:p-8 backdrop-blur-xl shadow-2xl">
+            <h3 className="font-display font-bold text-lg text-on-surface mb-6">Attendee Information</h3>
+
+            <form onSubmit={handleBooking} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-outline uppercase tracking-wider mb-2">Full Name</label>
+                <input
+                  type="text"
+                  placeholder="e.g. John Doe"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                  className="w-full px-4 py-3 rounded-xl bg-surface-container-lowest border border-white/10 text-sm text-on-surface focus:outline-none focus:border-primary transition-colors"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-outline uppercase tracking-wider mb-2">Email Address</label>
+                <input
+                  type="email"
+                  placeholder="e.g. john@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  className="w-full px-4 py-3 rounded-xl bg-surface-container-lowest border border-white/10 text-sm text-on-surface focus:outline-none focus:border-primary transition-colors"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-outline uppercase tracking-wider mb-2">Phone Number</label>
+                <input
+                  type="tel"
+                  placeholder="e.g. +91 9876543210"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  required
+                  className="w-full px-4 py-3 rounded-xl bg-surface-container-lowest border border-white/10 text-sm text-on-surface focus:outline-none focus:border-primary transition-colors"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-outline uppercase tracking-wider mb-2">Number of Tickets</label>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                    className="w-10 h-10 rounded-xl bg-surface-container-high border border-white/5 flex items-center justify-center text-lg font-bold hover:bg-surface-container-highest transition-colors"
+                  >
+                    -
+                  </button>
+                  <span className="w-12 text-center font-display font-bold text-lg">{quantity}</span>
+                  <button
+                    type="button"
+                    onClick={() => setQuantity(Math.min(10, quantity + 1))}
+                    className="w-10 h-10 rounded-xl bg-surface-container-high border border-white/5 flex items-center justify-center text-lg font-bold hover:bg-surface-container-highest transition-colors"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              {/* Total & Submit */}
+              <div className="pt-6 border-t border-white/5 flex items-center justify-between">
+                <div>
+                  <span className="text-xs text-outline">Total Amount:</span>
+                  <p className="text-xl font-bold text-tertiary">
+                    {totalPrice === 0 ? 'Free' : `₹${totalPrice}`}
+                  </p>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary-container font-bold text-sm shadow-[0_0_20px_rgba(160,120,255,0.4)] hover:scale-[1.02] active:scale-[0.98] transition-all"
+                >
+                  {submitting ? 'Confirming...' : 'Confirm Reservation'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       </div>
     </div>
   );

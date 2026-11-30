@@ -4,7 +4,14 @@ import { EventCard } from '../components/EventCard';
 import { INITIAL_EVENTS } from '../data/mockEvents';
 import { EventItem } from '../types/event';
 
-const CATEGORIES = ['all', 'technology', 'music', 'education', 'arts', 'business'] as const;
+const CATEGORIES = [
+  { id: 'all', label: 'All Events', icon: 'apps' },
+  { id: 'technology', label: 'Technology', icon: 'terminal' },
+  { id: 'music', label: 'Music', icon: 'graphic_eq' },
+  { id: 'education', label: 'Education', icon: 'school' },
+  { id: 'arts', label: 'Arts', icon: 'palette' },
+  { id: 'business', label: 'Business', icon: 'trending_up' },
+];
 
 export const ExploreEvents: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -16,68 +23,41 @@ export const ExploreEvents: React.FC = () => {
   const [priceFilter, setPriceFilter] = useState('all');
   const [sortOption, setSortOption] = useState('default');
 
-  // Sync state if URL query params change (e.g. from Home category clicks)
   useEffect(() => {
     const cat = searchParams.get('category');
-    if (cat && CATEGORIES.includes(cat as any)) {
-      setSelectedCategory(cat);
-    }
+    if (cat) setSelectedCategory(cat.toLowerCase());
     const search = searchParams.get('search');
     if (search) setSearchTerm(search);
     const loc = searchParams.get('location');
     if (loc) setLocationTerm(loc);
   }, [searchParams]);
 
-  // Optional: Try fetching from live PostgreSQL backend if available, fallback to mock
   useEffect(() => {
     fetch('http://localhost:5001/api/events')
-      .then((res) => {
-        if (!res.ok) throw new Error('API offline');
-        return res.json();
-      })
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data.events && Array.isArray(data.events) && data.events.length > 0) {
-          // Merge API data with images
-          const merged = data.events.map((e: any, index: number) => ({
-            ...e,
-            imageClass: INITIAL_EVENTS[index % INITIAL_EVENTS.length]?.imageClass || 'event-image-one'
-          }));
-          setEvents(merged);
+        if (data?.events?.length) {
+          setEvents(data.events);
         }
       })
-      .catch(() => {
-        // Fallback gracefully to INITIAL_EVENTS
-        setEvents(INITIAL_EVENTS);
-      });
+      .catch(() => {});
   }, []);
 
-  // Filter and Sort in clean declarative React
   const filteredEvents = useMemo(() => {
     const sTerm = searchTerm.toLowerCase().trim();
     const lTerm = locationTerm.toLowerCase().trim();
 
     return events
       .filter((event) => {
-        const eventTitle = (event.title || '').toLowerCase();
-        const eventCategory = (event.category || '').toLowerCase();
-        const eventDesc = (event.description || '').toLowerCase();
-        const eventLocation = (event.location || '').toLowerCase();
+        const title = (event.title || '').toLowerCase();
+        const category = (event.category || '').toLowerCase();
+        const desc = (event.description || '').toLowerCase();
+        const loc = (event.location || '').toLowerCase();
 
-        // Match search across title, category, or description (handles "music", "tech", "summit", etc.)
-        const matchesSearch =
-          !sTerm ||
-          eventTitle.includes(sTerm) ||
-          eventCategory.includes(sTerm) ||
-          eventDesc.includes(sTerm);
+        const matchesSearch = !sTerm || title.includes(sTerm) || category.includes(sTerm) || desc.includes(sTerm);
+        const matchesLocation = !lTerm || loc.includes(lTerm);
+        const matchesCategory = selectedCategory === 'all' || category === selectedCategory.toLowerCase();
 
-        // Match city / location loosely (e.g. "Hyderabad", "India", "Pune")
-        const matchesLocation = !lTerm || eventLocation.includes(lTerm);
-
-        // Match category tab
-        const matchesCategory =
-          selectedCategory === 'all' || eventCategory === selectedCategory.toLowerCase();
-
-        // Match price
         const numPrice = Number(event.price);
         let matchesPrice = true;
         if (priceFilter === 'free') matchesPrice = numPrice === 0;
@@ -93,112 +73,115 @@ export const ExploreEvents: React.FC = () => {
       });
   }, [events, searchTerm, locationTerm, selectedCategory, priceFilter, sortOption]);
 
-  const handleSearchClick = (e?: React.MouseEvent | React.FormEvent) => {
-    if (e) e.preventDefault();
-    const params = new URLSearchParams();
-    if (searchTerm.trim()) params.set('search', searchTerm.trim());
-    if (locationTerm.trim()) params.set('location', locationTerm.trim());
-    if (selectedCategory && selectedCategory !== 'all') params.set('category', selectedCategory);
+  const handleCategoryClick = (category: string) => {
+    setSelectedCategory(category);
+    const params = new URLSearchParams(searchParams);
+    if (category === 'all') params.delete('category');
+    else params.set('category', category);
     setSearchParams(params);
   };
 
-  const handleCategoryClick = (category: string) => {
-    setSelectedCategory(category);
-    if (category === 'all') {
-      setSearchTerm('');
-      setLocationTerm('');
-      setPriceFilter('all');
-      setSearchParams({});
-    } else {
-      setSearchParams({ category });
-    }
-  };
-
   return (
-    <>
-      {/* Explore Hero */}
-      <section className="explore-hero">
-        <div className="explore-hero-content">
-          <span className="section-label">FIND YOUR NEXT EXPERIENCE</span>
-          <h1>
-            Explore Amazing <span>Events</span>
+    <div className="relative pt-24 pb-20 min-h-screen">
+      {/* Background Stadium Glow Elements */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <div className="absolute -top-32 left-1/3 w-[700px] h-[350px] bg-primary/10 rounded-full blur-[140px]" />
+        <div className="absolute top-1/2 right-10 w-[500px] h-[350px] bg-secondary-container/15 rounded-full blur-[140px]" />
+      </div>
+
+      <div className="max-w-[1440px] mx-auto px-6 md:px-12 relative z-10">
+        {/* Header Block */}
+        <section className="pt-6 pb-10">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-high/80 text-xs font-bold text-on-surface-variant mb-4 border border-white/5">
+            <span className="w-2 h-2 rounded-full bg-tertiary animate-pulse" />
+            <span>DISCOVERY ENGINE • ACTIVE RADAR</span>
+          </div>
+
+          <h1 className="font-display font-extrabold text-4xl sm:text-5xl text-on-surface tracking-tight leading-tight mb-4">
+            Explore <span className="bg-gradient-to-r from-primary via-primary-container to-secondary bg-clip-text text-transparent">Amazing Events</span>
           </h1>
-          <p>
+          <p className="text-base text-on-surface-variant max-w-2xl">
             Discover concerts, workshops, conferences, and unforgettable experiences happening around you.
           </p>
-        </div>
-      </section>
+        </section>
 
-      {/* Search Bar */}
-      <section className="explore-search-section">
-        <form className="explore-search-box" onSubmit={handleSearchClick}>
-          <div className="search-field">
-            <label htmlFor="eventSearch">Search Events</label>
-            <input
-              type="text"
-              id="eventSearch"
-              placeholder="Search event name..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
+        {/* Integrated High-Precision Search Box */}
+        <section className="mb-8">
+          <div className="w-full p-2.5 bg-surface-container/90 border border-white/5 rounded-2xl shadow-2xl backdrop-blur-2xl grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div className="md:col-span-6 flex items-center gap-3 px-4 py-3 bg-surface-container-lowest/80 rounded-xl">
+              <span className="material-symbols-outlined text-primary">search</span>
+              <div className="flex flex-col flex-1">
+                <label className="text-[10px] text-outline uppercase tracking-wider font-semibold">Search Keywords</label>
+                <input
+                  type="text"
+                  placeholder="Search by event title, artist, or tags..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="bg-transparent text-sm text-on-surface placeholder:text-outline/60 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="md:col-span-4 flex items-center gap-3 px-4 py-3 bg-surface-container-lowest/80 rounded-xl">
+              <span className="material-symbols-outlined text-secondary">location_on</span>
+              <div className="flex flex-col flex-1">
+                <label className="text-[10px] text-outline uppercase tracking-wider font-semibold">Location / City</label>
+                <input
+                  type="text"
+                  placeholder="Enter city (e.g. Hyderabad)"
+                  value={locationTerm}
+                  onChange={(e) => setLocationTerm(e.target.value)}
+                  className="bg-transparent text-sm text-on-surface placeholder:text-outline/60 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="md:col-span-2 flex items-center">
+              <button
+                type="button"
+                className="w-full h-full min-h-[48px] rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary-container font-bold text-sm shadow-[0_0_20px_rgba(160,120,255,0.35)] flex items-center justify-center gap-2"
+              >
+                <span>Filter</span>
+                <span className="material-symbols-outlined text-sm">tune</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* Category Pills Slider */}
+        <section className="mb-8 overflow-x-auto pb-2 scrollbar-none">
+          <div className="flex items-center gap-2.5 min-w-max">
+            {CATEGORIES.map((cat) => {
+              const active = selectedCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => handleCategoryClick(cat.id)}
+                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-bold transition-all border ${
+                    active
+                      ? 'bg-gradient-to-r from-primary-container to-secondary text-on-primary-container border-transparent shadow-[0_0_15px_rgba(160,120,255,0.4)]'
+                      : 'bg-surface-container/70 text-on-surface-variant hover:text-on-surface border-white/5 hover:border-white/15'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-sm">{cat.icon}</span>
+                  <span>{cat.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Toolbar: Count & Sort */}
+        <div className="flex items-center justify-between gap-4 mb-8 pt-4 border-t border-white/5">
+          <div className="text-xs font-semibold text-on-surface-variant">
+            Showing <span className="text-primary font-bold text-sm">{filteredEvents.length}</span> live events
           </div>
 
-          <div className="search-field">
-            <label htmlFor="eventLocation">Location</label>
-            <input
-              type="text"
-              id="eventLocation"
-              placeholder="Enter city..."
-              value={locationTerm}
-              onChange={(e) => setLocationTerm(e.target.value)}
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="explore-search-btn"
-            id="searchBtn"
-          >
-            Search Events
-          </button>
-        </form>
-      </section>
-
-      {/* Main Events Section */}
-      <section className="explore-section">
-        <div className="explore-heading">
-          <div>
-            <span className="section-label">DISCOVER</span>
-            <h2>Upcoming Events</h2>
-            <p>Find the perfect event for your interests.</p>
-          </div>
-        </div>
-
-        {/* Category Filters */}
-        <div className="category-filters" id="categoryFilters">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              className={`filter-btn ${selectedCategory === cat ? 'active' : ''}`}
-              data-category={cat}
-              onClick={() => handleCategoryClick(cat)}
-            >
-              {cat === 'all' ? 'All Events' : cat.charAt(0).toUpperCase() + cat.slice(1)}
-            </button>
-          ))}
-        </div>
-
-        {/* Filters and Sort Toolbar */}
-        <div className="events-toolbar">
-          <div className="results-count">
-            <span id="eventCount">{filteredEvents.length}</span> events found
-          </div>
-
-          <div className="toolbar-controls">
+          <div className="flex items-center gap-3">
             <select
-              id="priceFilter"
               value={priceFilter}
               onChange={(e) => setPriceFilter(e.target.value)}
+              className="px-3 py-2 rounded-xl bg-surface-container border border-white/5 text-xs text-on-surface focus:outline-none cursor-pointer"
             >
               <option value="all">All Prices</option>
               <option value="free">Free Events</option>
@@ -206,11 +189,11 @@ export const ExploreEvents: React.FC = () => {
             </select>
 
             <select
-              id="sortEvents"
               value={sortOption}
               onChange={(e) => setSortOption(e.target.value)}
+              className="px-3 py-2 rounded-xl bg-surface-container border border-white/5 text-xs text-on-surface focus:outline-none cursor-pointer"
             >
-              <option value="default">Sort By</option>
+              <option value="default">Sort: Default</option>
               <option value="price-low">Price: Low to High</option>
               <option value="price-high">Price: High to Low</option>
               <option value="name">Event Name</option>
@@ -218,21 +201,23 @@ export const ExploreEvents: React.FC = () => {
           </div>
         </div>
 
-        {/* Event Cards Grid */}
-        <div className="explore-event-grid" id="eventGrid">
+        {/* Events Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredEvents.map((event) => (
             <EventCard key={event.id} event={event} variant="explore" />
           ))}
         </div>
 
-        {/* No Results */}
         {filteredEvents.length === 0 && (
-          <div className="no-events" id="noEvents" style={{ display: 'block' }}>
-            <h3>No Events Found</h3>
-            <p>Try changing your search or filters.</p>
+          <div className="text-center py-20 bg-surface-container/40 rounded-3xl border border-white/5 mt-6">
+            <span className="material-symbols-outlined text-5xl text-outline mb-3">search_off</span>
+            <h3 className="font-display font-bold text-xl text-on-surface">No Events Found</h3>
+            <p className="text-xs text-on-surface-variant mt-1 max-w-sm mx-auto">
+              We couldn't find any events matching your criteria. Try adjusting your search keywords or filters.
+            </p>
           </div>
         )}
-      </section>
-    </>
+      </div>
+    </div>
   );
 };
