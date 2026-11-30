@@ -6,27 +6,30 @@
   justify-content: center;
   align-items: center;
   padding: 40px 20px;
-  background: #f5f7fb;
+  background: var(--background, #f5f7fb);
+  transition: background 0.3s ease;
 }
 
 .auth-card {
   width: 100%;
   max-width: 430px;
   padding: 35px;
-  background: #ffffff;
+  background: var(--card-background, #ffffff);
   border-radius: 14px;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--border, rgba(0,0,0,0.06));
+  transition: all 0.3s ease;
 }
 
 .auth-card h1 {
   text-align: center;
-  color: #222;
+  color: var(--text, #222);
   margin-bottom: 10px;
 }
 
 .auth-card > p {
   text-align: center;
-  color: #666;
+  color: var(--muted, #666);
   margin-bottom: 25px;
 }
 
@@ -38,54 +41,59 @@
 .auth-card label {
   margin-bottom: 8px;
   font-weight: 600;
-  color: #333;
+  color: var(--text, #333);
 }
 
 .auth-card input {
   padding: 13px;
   margin-bottom: 20px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border, #ddd);
+  background: var(--surface, #ffffff);
+  color: var(--text, #333);
   border-radius: 7px;
   font-size: 15px;
   outline: none;
 }
 
 .auth-card input:focus {
-  border-color: #6c63ff;
+  border-color: #8b5cf6;
 }
 
-.auth-card button {
+.auth-card button[type="submit"] {
   padding: 13px;
-  background: #6c63ff;
+  background: linear-gradient(135deg, #8b5cf6, #7c3aed);
   color: white;
   border: none;
   border-radius: 7px;
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
+  transition: all 0.2s ease;
 }
 
-.auth-card button:hover {
-  background: #554bdc;
+.auth-card button[type="submit"]:hover {
+  background: linear-gradient(135deg, #7c3aed, #6d28d9);
+  transform: translateY(-1px);
 }
 
 .auth-switch {
   margin-top: 22px;
   text-align: center;
-  color: #555;
+  color: var(--muted, #555);
 }
 
 .auth-switch a {
-  color: #6c63ff;
+  color: #a078ff;
   font-weight: 600;
   text-decoration: none;
 }
+
 .auth-divider {
   display: flex;
   align-items: center;
   gap: 12px;
   margin: 22px 0;
-  color: #888;
+  color: var(--muted, #888);
 }
 
 .auth-divider::before,
@@ -93,7 +101,7 @@
   content: "";
   flex: 1;
   height: 1px;
-  background: #ddd;
+  background: var(--border, #ddd);
 }
 
 .google-login-btn {
@@ -103,20 +111,40 @@
   align-items: center;
   gap: 12px;
   padding: 13px;
-  background: white !important;
-  color: #333 !important;
-  border: 1px solid #ddd !important;
+  background: var(--card-background, white) !important;
+  color: var(--text, #333) !important;
+  border: 1px solid var(--border, #ddd) !important;
   border-radius: 7px;
   font-size: 15px;
   cursor: pointer;
+  transition: all 0.2s ease;
 }
 
 .google-login-btn:hover {
-  background: #f5f5f5 !important;
+  background: var(--surface-container, #f5f5f5) !important;
+  border-color: #8b5cf6 !important;
 }
 
 .google-icon {
   font-size: 20px;
   font-weight: bold;
   color: #4285F4;
+}
+
+/* Dark mode specific fine-tuning */
+html.dark .auth-card {
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.45);
+}
+html.dark .auth-card input {
+  background: #181b29;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f8fafc;
+}
+html.dark .google-login-btn {
+  background: #181b29 !important;
+  color: #f8fafc !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+html.dark .google-login-btn:hover {
+  background: #262938 !important;
 }

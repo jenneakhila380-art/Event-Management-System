@@ -88,20 +88,20 @@ function MyBookings() {
     <div className="relative pt-28 pb-20 min-h-screen">
       <div className="max-w-5xl mx-auto px-6">
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-10 pb-6 border-b border-white/5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-10 pb-6 border-b border-outline/15">
           <div>
-            <span className="text-xs font-bold uppercase tracking-widest text-primary">ATTENDEE VAULT</span>
+            <span className="text-xs font-bold uppercase tracking-widest text-primary">My Reservations</span>
             <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-on-surface mt-1">
               My <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">Event Passes</span>
             </h1>
             <p className="text-xs text-on-surface-variant mt-1">
-              Your verified registrations with cryptographic booking passes.
+              View your confirmed tickets, event dates, and reservation passes.
             </p>
           </div>
 
           <Link
             to="/events"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container hover:bg-surface-container-high border border-white/5 text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container hover:bg-surface-container-high border border-outline/15 text-xs font-semibold transition-colors text-on-surface"
           >
             <span className="material-symbols-outlined text-sm">add</span>
             <span>Discover More Events</span>
@@ -110,18 +110,19 @@ function MyBookings() {
 
         {loading ? (
           <div className="text-center py-20 text-on-surface-variant">
-            <p>Loading your event passes...</p>
+            <span className="material-symbols-outlined text-3xl text-primary animate-spin mb-2">progress_activity</span>
+            <p className="text-xs">Loading your event passes...</p>
           </div>
         ) : bookings.length === 0 ? (
-          <div className="text-center py-24 rounded-3xl bg-surface-container/50 border border-white/5">
+          <div className="text-center py-24 rounded-3xl bg-surface-container/50 border border-outline/15">
             <span className="material-symbols-outlined text-5xl text-outline mb-3">confirmation_number</span>
             <h2 className="font-display font-bold text-xl text-on-surface">No Bookings Yet</h2>
             <p className="text-xs text-on-surface-variant max-w-sm mx-auto mt-2 mb-6">
-              You haven't reserved any tickets yet. Explore upcoming festivals and summits to get started!
+              You haven't reserved any tickets yet. Explore upcoming festivals, conferences, and workshops to get started!
             </p>
             <button
               onClick={() => navigate('/events')}
-              className="px-6 py-3 rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary-container font-bold text-xs shadow-lg"
+              className="px-6 py-3 rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary-container font-bold text-xs shadow-lg hover:scale-105 transition-transform"
             >
               Explore Events Now
             </button>
@@ -131,12 +132,12 @@ function MyBookings() {
             {bookings.map((booking) => (
               <div
                 key={booking.bookingId}
-                className="rounded-3xl bg-surface-container/80 border border-white/5 p-6 backdrop-blur-xl shadow-xl flex flex-col justify-between hover:border-primary/30 transition-all"
+                className="rounded-3xl bg-surface-container/80 border border-outline/15 p-6 backdrop-blur-xl shadow-xl flex flex-col justify-between hover:border-primary/40 transition-all"
               >
                 <div>
                   <div className="flex items-center justify-between gap-3 mb-4">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-container/30 text-tertiary font-bold text-[11px]">
-                      <span className="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse" />
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 font-bold text-[11px] border border-emerald-500/20">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                       CONFIRMED PASS
                     </span>
                     <span className="text-[11px] font-mono text-outline">#{booking.bookingId}</span>
@@ -160,7 +161,7 @@ function MyBookings() {
                   </div>
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-white/5 flex items-center justify-between">
+                <div className="mt-6 pt-4 border-t border-outline/15 flex items-center justify-between">
                   <div>
                     <span className="text-[10px] text-outline uppercase font-semibold">Total Paid</span>
                     <p className="text-base font-bold text-tertiary">

@@ -181,7 +181,8 @@ const Register: React.FC = () => {
           style={{ marginBottom: '10px' }}
           onClick={handleGuestLogin}
         >
-          👤 Continue as Guest
+          <span className="material-symbols-outlined" style={{ fontSize: '19px' }}>person</span>
+          Continue as Guest
         </button>
 
         <button

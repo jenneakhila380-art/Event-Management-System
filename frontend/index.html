@@ -9,6 +9,59 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet" />
+    <style>
+      :root {
+        --surface: #ffffff;
+        --surface-dim: #f8fafc;
+        --surface-bright: #ffffff;
+        --surface-container-lowest: #ffffff;
+        --surface-container-low: #f8fafc;
+        --surface-container: #f1f5f9;
+        --surface-container-high: #e2e8f0;
+        --surface-container-highest: #cbd5e1;
+        --on-surface: #0f172a;
+        --on-surface-variant: #475569;
+        --outline: #94a3b8;
+        --outline-variant: #cbd5e1;
+        --primary: #7c3aed;
+        --primary-container: #8b5cf6;
+        --on-primary: #ffffff;
+        --on-primary-container: #ffffff;
+        --secondary: #db2777;
+        --secondary-container: #be185d;
+        --on-secondary-container: #ffffff;
+        --tertiary: #16a34a;
+        --tertiary-container: #22c55e;
+        --background: #f8fafc;
+        --border-subtle: rgba(0, 0, 0, 0.08);
+      }
+
+      html.dark {
+        --surface: #101320;
+        --surface-dim: #101320;
+        --surface-bright: #363847;
+        --surface-container-lowest: #0a0d1b;
+        --surface-container-low: #181b29;
+        --surface-container: #1c1f2d;
+        --surface-container-high: #262938;
+        --surface-container-highest: #313443;
+        --on-surface: #e0e1f5;
+        --on-surface-variant: #cbc3d7;
+        --outline: #958ea0;
+        --outline-variant: #494454;
+        --primary: #d0bcff;
+        --primary-container: #a078ff;
+        --on-primary: #3c0091;
+        --on-primary-container: #340080;
+        --secondary: #ffb0cd;
+        --secondary-container: #aa0266;
+        --on-secondary-container: #ffbad3;
+        --tertiary: #4de082;
+        --tertiary-container: #00a755;
+        --background: #101320;
+        --border-subtle: rgba(255, 255, 255, 0.08);
+      }
+    </style>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
       tailwind.config = {
@@ -16,30 +69,29 @@
         theme: {
           extend: {
             colors: {
-              "surface": "#101320",
-              "surface-dim": "#101320",
-              "surface-bright": "#363847",
-              "surface-container-lowest": "#0a0d1b",
-              "surface-container-low": "#181b29",
-              "surface-container": "#1c1f2d",
-              "surface-container-high": "#262938",
-              "surface-container-highest": "#313443",
-              "on-surface": "#e0e1f5",
-              "on-surface-variant": "#cbc3d7",
-              "outline": "#958ea0",
-              "outline-variant": "#494454",
-              "primary": "#d0bcff",
-              "primary-container": "#a078ff",
-              "on-primary": "#3c0091",
-              "on-primary-container": "#340080",
-              "secondary": "#ffb0cd",
-              "secondary-container": "#aa0266",
-              "on-secondary-container": "#ffbad3",
-              "tertiary": "#4de082",
-              "tertiary-container": "#00a755",
-              "tertiary-fixed": "#6dfe9c",
-              "background": "#101320",
-              "on-background": "#e0e1f5"
+              "surface": "var(--surface)",
+              "surface-dim": "var(--surface-dim)",
+              "surface-bright": "var(--surface-bright)",
+              "surface-container-lowest": "var(--surface-container-lowest)",
+              "surface-container-low": "var(--surface-container-low)",
+              "surface-container": "var(--surface-container)",
+              "surface-container-high": "var(--surface-container-high)",
+              "surface-container-highest": "var(--surface-container-highest)",
+              "on-surface": "var(--on-surface)",
+              "on-surface-variant": "var(--on-surface-variant)",
+              "outline": "var(--outline)",
+              "outline-variant": "var(--outline-variant)",
+              "primary": "var(--primary)",
+              "primary-container": "var(--primary-container)",
+              "on-primary": "var(--on-primary)",
+              "on-primary-container": "var(--on-primary-container)",
+              "secondary": "var(--secondary)",
+              "secondary-container": "var(--secondary-container)",
+              "on-secondary-container": "var(--on-secondary-container)",
+              "tertiary": "var(--tertiary)",
+              "tertiary-container": "var(--tertiary-container)",
+              "background": "var(--background)",
+              "on-background": "var(--on-surface)"
             },
             fontFamily: {
               sans: ["Inter", "sans-serif"],

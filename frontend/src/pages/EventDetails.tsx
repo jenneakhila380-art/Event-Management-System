@@ -11,7 +11,6 @@ function EventDetails() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Try fetching from backend API first
     fetch(`http://localhost:5001/api/events/${eventId}`)
       .then((res) => {
         if (!res.ok) throw new Error('Not found in DB');
@@ -22,8 +21,7 @@ function EventDetails() {
         setLoading(false);
       })
       .catch(() => {
-        // Fallback to local mock array
-        const found = INITIAL_EVENTS.find((item) => item.id === Number(eventId));
+        const found = INITIAL_EVENTS.find((item) => String(item.id) === String(eventId));
         setEvent(found || null);
         setLoading(false);
       });
@@ -31,64 +29,193 @@ function EventDetails() {
 
   if (loading) {
     return (
-      <div className="event-details-page" style={{ textAlign: 'center', padding: '80px 20px' }}>
-        <h2>Loading event details...</h2>
+      <div className="pt-32 pb-20 min-h-[60vh] flex flex-col items-center justify-center text-center">
+        <span className="material-symbols-outlined text-4xl text-primary animate-spin mb-3">progress_activity</span>
+        <p className="text-sm text-on-surface-variant font-medium">Loading event details...</p>
       </div>
     );
   }
 
   if (!event) {
     return (
-      <div className="event-details-page" style={{ textAlign: 'center', padding: '80px 20px' }}>
-        <h2>Event not found</h2>
-        <p>Please select an event from Explore Events.</p>
-        <Link to="/events" className="primary-btn" style={{ marginTop: '20px', display: 'inline-block' }}>
+      <div className="pt-32 pb-20 min-h-[60vh] flex flex-col items-center justify-center text-center px-6">
+        <span className="material-symbols-outlined text-5xl text-outline mb-3">event_busy</span>
+        <h2 className="text-xl font-bold text-on-surface">Event Not Found</h2>
+        <p className="text-sm text-on-surface-variant mt-1 mb-6">The requested event could not be found or has ended.</p>
+        <Link
+          to="/events"
+          className="px-6 py-2.5 rounded-xl bg-primary text-on-primary font-semibold text-sm hover:opacity-90 transition-opacity"
+        >
           Back to Explore
         </Link>
       </div>
     );
   }
 
+  const priceNum = Number(event.price);
+
   return (
-    <div className="event-details-page">
-      <section className="event-details-banner">
-        <span className="event-category">
-          {event.category.toUpperCase()}
-        </span>
+    <div className="relative pt-24 pb-20 min-h-screen">
+      {/* Background Stadium Glow Elements */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <div className="absolute -top-32 left-1/3 w-[600px] h-[300px] bg-primary/10 rounded-full blur-[140px]" />
+        <div className="absolute top-1/2 right-10 w-[450px] h-[300px] bg-secondary-container/15 rounded-full blur-[140px]" />
+      </div>
 
-        <h1>{event.title}</h1>
-        <p>{event.description}</p>
-      </section>
+      <div className="max-w-[1280px] mx-auto px-6 md:px-10 relative z-10">
+        {/* Navigation Breadcrumb */}
+        <div className="mb-6">
+          <Link
+            to="/events"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant hover:text-primary transition-colors"
+          >
+            <span className="material-symbols-outlined text-sm">arrow_back</span>
+            <span>Back to all events</span>
+          </Link>
+        </div>
 
-      <section className="event-details-content">
-        <div className="event-about">
-          <h2>About This Event</h2>
-          <p>{event.description}</p>
-          <div style={{ marginTop: '30px' }}>
-            <Link to="/events" style={{ color: '#c084fc', textDecoration: 'none' }}>
-              ← Back to all events
-            </Link>
+        {/* Hero Section Banner */}
+        <section className="relative overflow-hidden rounded-3xl bg-surface-container/90 border border-outline/10 p-8 sm:p-12 mb-10 shadow-xl backdrop-blur-xl">
+          <div className="flex flex-wrap items-center gap-2 mb-4">
+            <span className="px-3 py-1 rounded-full bg-primary/15 text-primary text-xs font-bold uppercase tracking-wider">
+              {event.category}
+            </span>
+            <span className="px-3 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-medium">
+              Verified Event
+            </span>
+          </div>
+
+          <h1 className="font-display font-extrabold text-3xl sm:text-5xl text-on-surface tracking-tight leading-tight max-w-3xl">
+            {event.title}
+          </h1>
+
+          <div className="flex flex-wrap items-center gap-6 mt-6 text-sm text-on-surface-variant border-t border-outline/10 pt-6">
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-primary">calendar_today</span>
+              <span className="font-medium text-on-surface">{event.event_date}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-secondary">location_on</span>
+              <span className="font-medium text-on-surface">{event.location}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-tertiary">sell</span>
+              <span className="font-bold text-on-surface">
+                {priceNum === 0 ? 'Free Entry' : `₹${event.price}`}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* Two-Column Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          {/* Main Info */}
+          <div className="lg:col-span-8 space-y-8">
+            <div className="rounded-3xl bg-surface-container/80 border border-outline/10 p-8 backdrop-blur-xl shadow-lg">
+              <h2 className="font-display font-bold text-2xl text-on-surface mb-4">About This Event</h2>
+              <p className="text-base text-on-surface-variant leading-relaxed whitespace-pre-line">
+                {event.description || 'Join us for this exciting event featuring engaging sessions, keynotes, and great networking opportunities.'}
+              </p>
+            </div>
+
+            <div className="rounded-3xl bg-surface-container/80 border border-outline/10 p-8 backdrop-blur-xl shadow-lg">
+              <h3 className="font-display font-bold text-xl text-on-surface mb-5">Event Highlights</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="flex items-start gap-3 p-4 rounded-2xl bg-surface-container-lowest/60 border border-outline/10">
+                  <span className="material-symbols-outlined text-primary text-2xl mt-0.5">verified</span>
+                  <div>
+                    <h4 className="text-sm font-bold text-on-surface">Official Entry Pass</h4>
+                    <p className="text-xs text-on-surface-variant mt-0.5">Instant digital ticket delivery with unique QR verification.</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3 p-4 rounded-2xl bg-surface-container-lowest/60 border border-outline/10">
+                  <span className="material-symbols-outlined text-secondary text-2xl mt-0.5">group</span>
+                  <div>
+                    <h4 className="text-sm font-bold text-on-surface">Community & Networking</h4>
+                    <p className="text-xs text-on-surface-variant mt-0.5">Connect with like-minded attendees, creators, and professionals.</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3 p-4 rounded-2xl bg-surface-container-lowest/60 border border-outline/10">
+                  <span className="material-symbols-outlined text-tertiary text-2xl mt-0.5">schedule</span>
+                  <div>
+                    <h4 className="text-sm font-bold text-on-surface">Flexible Schedule</h4>
+                    <p className="text-xs text-on-surface-variant mt-0.5">Full access to agenda, workshops, and keynote speeches.</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3 p-4 rounded-2xl bg-surface-container-lowest/60 border border-outline/10">
+                  <span className="material-symbols-outlined text-primary-container text-2xl mt-0.5">shield</span>
+                  <div>
+                    <h4 className="text-sm font-bold text-on-surface">Buyer Protection</h4>
+                    <p className="text-xs text-on-surface-variant mt-0.5">Transparent cancellation and ticket transfer policy.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Booking Side Card */}
+          <div className="lg:col-span-4">
+            <div className="sticky top-28 rounded-3xl bg-surface-container/90 border border-outline/10 p-6 sm:p-8 backdrop-blur-xl shadow-2xl">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-outline">Ticket Details</span>
+              
+              <div className="mt-2 mb-6">
+                <span className="text-3xl font-display font-extrabold text-primary">
+                  {priceNum === 0 ? 'Free' : `₹${event.price}`}
+                </span>
+                <span className="text-xs text-outline ml-1 font-medium">/ attendee</span>
+              </div>
+
+              <div className="space-y-3.5 pb-6 border-b border-outline/10 text-xs text-on-surface-variant">
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2">
+                    <span className="material-symbols-outlined text-sm text-primary">event_available</span>
+                    Status
+                  </span>
+                  <span className="font-semibold text-tertiary">Registration Open</span>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2">
+                    <span className="material-symbols-outlined text-sm text-secondary">location_on</span>
+                    Venue
+                  </span>
+                  <span className="font-semibold text-on-surface truncate max-w-[140px] text-right">{event.location}</span>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2">
+                    <span className="material-symbols-outlined text-sm text-outline">calendar_month</span>
+                    Date
+                  </span>
+                  <span className="font-semibold text-on-surface">{event.event_date}</span>
+                </div>
+              </div>
+
+              <button
+                onClick={() => navigate(`/book-ticket/${event.id}`)}
+                className="w-full mt-6 py-3.5 rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary-container font-bold text-sm shadow-[0_0_20px_rgba(160,120,255,0.35)] hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+              >
+                <span>Reserve Tickets</span>
+                <span className="material-symbols-outlined text-sm">arrow_forward</span>
+              </button>
+
+              <div className="mt-4 pt-4 border-t border-outline/10 flex items-center justify-center gap-4 text-[11px] text-outline">
+                <span className="flex items-center gap-1">
+                  <span className="material-symbols-outlined text-xs text-tertiary">check_circle</span>
+                  Instant Confirmation
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="material-symbols-outlined text-xs text-tertiary">lock</span>
+                  Secure Checkout
+                </span>
+              </div>
+            </div>
           </div>
         </div>
-
-        <div className="event-booking-card">
-          <h2>Event Information</h2>
-
-          <p><strong>Date:</strong> {event.event_date}</p>
-          <p><strong>Location:</strong> {event.location}</p>
-          <p>
-            <strong>Price:</strong>{' '}
-            {Number(event.price) === 0 ? 'Free' : `₹${event.price}`}
-          </p>
-
-          <button
-            className="book-ticket-btn"
-            onClick={() => navigate(`/book-ticket/${event.id}`)}
-          >
-            Book Ticket
-          </button>
-        </div>
-      </section>
+      </div>
     </div>
   );
 }
