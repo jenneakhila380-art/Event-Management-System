@@ -149,7 +149,7 @@ const Register: React.FC = () => {
                 onChange={() => setRole('attendee')}
               />
               <span className="role-card">
-                <span className="role-icon">🎟️</span>
+                <span className="material-symbols-outlined role-icon" style={{ fontSize: '20px' }}>confirmation_number</span>
                 <strong>Attendee</strong>
               </span>
             </label>
@@ -163,7 +163,7 @@ const Register: React.FC = () => {
                 onChange={() => setRole('organizer')}
               />
               <span className="role-card">
-                <span className="role-icon">🎤</span>
+                <span className="material-symbols-outlined role-icon" style={{ fontSize: '20px' }}>campaign</span>
                 <strong>Organizer</strong>
               </span>
             </label>

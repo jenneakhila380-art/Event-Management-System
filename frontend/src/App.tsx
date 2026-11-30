@@ -28,18 +28,18 @@ import BecomeOrganizer from './pages/BecomeOrganizer';
 import OrganizerDashboard from './pages/OrganizerDashboard';
 import OrganizerAddEvent from './pages/OrganizerAddEvent';
 import ManageMyEvents from './pages/ManageMyEvents';
-import EditOrganizerEvent from './pages/EditOrganizerEvent';
-import OrganizerAttendees from './pages/OrganizerAttendees';
+import EditOrganizerEvent from './pages/EditOrganizerEvents';
+import OrganizerAttendees from './pages/OrganizerAntendees';
 import OrganizerBookings from './pages/OrganizerBookings';
 import OrganizerReports from './pages/OrganizerReports';
 
 export const App: React.FC = () => {
   const location = useLocation();
-  const isAdminRoute = location.pathname.startsWith('/admin');
+  const isDashboardRoute = location.pathname.startsWith('/admin') || location.pathname.startsWith('/organizer/');
 
   return (
     <div className="app-container">
-      {!isAdminRoute && <Navbar />}
+      {!isDashboardRoute && <Navbar />}
 
       <main>
         <Routes>
@@ -138,7 +138,7 @@ export const App: React.FC = () => {
         </Routes>
       </main>
 
-      {!isAdminRoute && <Footer />}
+      {!isDashboardRoute && <Footer />}
     </div>
   );
 };

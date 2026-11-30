@@ -18,7 +18,8 @@ function AdminSidebar() {
         </NavLink>
 
         <NavLink to="/admin/add-event">
-          ➕ Add New Event
+          <span className="material-symbols-outlined text-[19px]">add_circle</span>
+          <span>Add New Event</span>
         </NavLink>
 
         <NavLink to="/admin/users">
