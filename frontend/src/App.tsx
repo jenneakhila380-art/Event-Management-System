@@ -35,11 +35,11 @@ import OrganizerReports from './pages/OrganizerReports';
 
 export const App: React.FC = () => {
   const location = useLocation();
-  const isAdminRoute = location.pathname.startsWith('/admin');
+  const isDashboardRoute = location.pathname.startsWith('/admin') || location.pathname.startsWith('/organizer/');
 
   return (
     <div className="app-container">
-      {!isAdminRoute && <Navbar />}
+      {!isDashboardRoute && <Navbar />}
 
       <main>
         <Routes>
@@ -138,7 +138,7 @@ export const App: React.FC = () => {
         </Routes>
       </main>
 
-      {!isAdminRoute && <Footer />}
+      {!isDashboardRoute && <Footer />}
     </div>
   );
 };

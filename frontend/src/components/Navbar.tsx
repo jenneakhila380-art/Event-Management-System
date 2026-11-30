@@ -1,61 +1,38 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import {
-  getAuthUser,
-  clearAuthSession,
-  AuthUser
-} from '../utils/auth';
+import { getAuthUser, clearAuthSession, AuthUser } from '../utils/auth';
+import { useTheme } from '../context/ThemeContext';
 
-const Navbar: React.FC = () => {
+export const Navbar: React.FC = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(getAuthUser());
   const [isApprovedOrganizer, setIsApprovedOrganizer] = useState(false);
-
   const location = useLocation();
   const navigate = useNavigate();
+  const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
     const handleAuthChange = () => {
-      setUser(getAuthUser());
-    };
-
-    window.addEventListener('authChange', handleAuthChange);
-
-    return () => {
-      window.removeEventListener('authChange', handleAuthChange);
-    };
-  }, []);
-
-  useEffect(() => {
-    const checkOrganizerStatus = () => {
-      try {
-        const applications = JSON.parse(
-          localStorage.getItem('organizerApplications') || '[]'
-        );
-
-        const approved = applications.some(
-          (application: { email: string; status: string }) =>
-            application.email?.toLowerCase() === user?.email?.toLowerCase() &&
-            application.status?.toLowerCase() === 'approved'
-        );
-
-        setIsApprovedOrganizer(approved);
-      } catch (error) {
-        console.error('Organizer status error:', error);
+      const current = getAuthUser();
+      setUser(current);
+      if (current) {
+        setIsApprovedOrganizer(current.role === 'organizer');
+      } else {
         setIsApprovedOrganizer(false);
       }
     };
+window.addEventListener('auth-changed', handleAuthChange);
+    window.addEventListener('authChange', handleAuthChange);
+    window.addEventListener('storage', handleAuthChange);
 
-    checkOrganizerStatus();
-
-    window.addEventListener('storage', checkOrganizerStatus);
-    window.addEventListener('focus', checkOrganizerStatus);
+    handleAuthChange();
 
     return () => {
-      window.removeEventListener('storage', checkOrganizerStatus);
-      window.removeEventListener('focus', checkOrganizerStatus);
+      window.removeEventListener('auth-changed', handleAuthChange);
+      window.removeEventListener('authChange', handleAuthChange);
+      window.removeEventListener('storage', handleAuthChange);
     };
-  }, [user]);
+  }, []);
 
   const toggleMenu = () => setMenuOpen(!menuOpen);
   const closeMenu = () => setMenuOpen(false);
@@ -63,37 +40,26 @@ const Navbar: React.FC = () => {
   const handleLogout = () => {
     clearAuthSession();
     setUser(null);
-    setIsApprovedOrganizer(false);
     closeMenu();
     navigate('/login');
   };
 
-  const sectionLink = (section: string) =>
-    location.pathname === '/' ? `#${section}` : `/#${section}`;
+  const isActive = (path: string) => location.pathname === path;
 
   return (
-    <header className="navbar">
-      <Link to="/" className="logo" onClick={closeMenu}>
-        Event<span>ify</span>
-      </Link>
-
-      <nav
-        className={`nav-links ${menuOpen ? 'active' : ''}`}
-        id="navLinks"
-      >
-        <Link to="/" onClick={closeMenu}>
-          Home
-        </Link>
-
-        <Link to="/events" onClick={closeMenu}>
-          Explore Events
-        </Link>
-
-        {user && (
-          <Link to="/my-bookings" onClick={closeMenu}>
-            My Bookings
+    <header className="fixed top-0 w-full z-50 bg-white/80 dark:bg-surface-container-lowest/80 backdrop-blur-xl border-b border-gray-200 dark:border-white/5 shadow-sm dark:shadow-[0_1px_8px_rgba(0,0,0,0.4)] transition-colors duration-300">
+      <div className="h-20 max-w-[1440px] mx-auto px-6 md:px-12 flex items-center justify-between gap-4">
+        {/* Brand & Main Nav */}
+        <div className="flex items-center gap-8 lg:gap-12">
+          <Link to="/" className="flex items-center gap-2 group" onClick={closeMenu}>
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-primary to-secondary flex items-center justify-center shadow-[0_0_15px_rgba(208,188,255,0.4)]">
+              <span className="material-symbols-outlined text-white font-bold text-xl">confirmation_number</span>
+            </div>
+            <span className="font-display text-xl font-extrabold tracking-tight text-gray-900 dark:text-on-surface">
+              Event<span className="text-purple-600 dark:text-primary drop-shadow-[0_0_12px_rgba(208,188,255,0.45)]">ify</span>
+            </span>
           </Link>
-        )}
+
 
         {user && !isApprovedOrganizer && (
           <Link to="/become-organizer" onClick={closeMenu}>
@@ -107,47 +73,132 @@ const Navbar: React.FC = () => {
           </Link>
         )}
 
-        <a href={sectionLink('categories')} onClick={closeMenu}>
-          Categories
-        </a>
+          <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
+            <Link
+              to="/"
+              className={`transition-colors ${isActive('/') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
+            >
+              Home
+            </Link>
+            <Link
+              to="/events"
+              className={`transition-colors ${isActive('/events') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
+            >
+              Explore Events
+            </Link>
+            <a
+              href="/#categories"
+              className="text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface transition-colors"
+            >
+              Categories
+            </a>
+            {user && (
+              <Link
+                to="/my-bookings"
+                className={`transition-colors ${isActive('/my-bookings') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
+              >
+                My Bookings
+              </Link>
+            )}
+            {user && (user.role === 'organizer' || isApprovedOrganizer) && (
+              <Link
+                to="/organizer/dashboard"
+                className={`transition-colors ${isActive('/organizer/dashboard') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
+              >
+                Organizer
+              </Link>
+            )}
+            {user?.role === 'organizer' && (
+              <Link
+                to="/admin"
+                className={`transition-colors ${isActive('/admin') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
+              >
+                Admin
+              </Link>
+            )}
+          </nav>
+        </div>
+        
 
-        <a href={sectionLink('about')} onClick={closeMenu}>
-          About
-        </a>
-      </nav>
-
-      <div className="nav-buttons">
-        <Link to="/admin" onClick={closeMenu}>
-          Admin
-        </Link>
-
-        <Link to="/login" className="login-btn" onClick={closeMenu}>
-          Login
-        </Link>
-
-        <Link to="/register" className="signup-btn" onClick={closeMenu}>
-          Get Started
-        </Link>
-
-        {user && (
+        {/* Right Action Block */}
+        <div className="flex items-center gap-3">
+          {/* Light / Dark Mode Toggle */}
           <button
-            onClick={handleLogout}
-            className="login-btn"
-            style={{ cursor: 'pointer', padding: '6px 14px' }}
+            onClick={toggleTheme}
+            className="w-10 h-10 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-surface-container dark:hover:bg-surface-container-high border border-gray-200 dark:border-white/5 flex items-center justify-center text-gray-700 dark:text-on-surface transition-all cursor-pointer"
+            title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
+            aria-label="Toggle theme"
           >
-            Logout
+            <span className="material-symbols-outlined text-[20px]">
+              {theme === 'dark' ? 'light_mode' : 'dark_mode'}
+            </span>
           </button>
-        )}
+
+          {user ? (
+            <div className="flex items-center gap-3 pl-2">
+              <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-primary to-secondary flex items-center justify-center font-bold text-xs text-white ring-1 ring-white/10">
+                {user.name.charAt(0).toUpperCase()}
+              </div>
+              <div className="hidden lg:flex flex-col">
+                <span className="text-xs font-semibold text-gray-900 dark:text-on-surface leading-tight">
+                  {user.name}
+                </span>
+                <span className="text-[10px] text-purple-600 dark:text-tertiary-fixed leading-tight capitalize">
+                  {user.role}
+                </span>
+              </div>
+              <button
+                onClick={handleLogout}
+                className="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-surface-container dark:hover:bg-surface-container-high text-xs text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface transition-colors border border-gray-200 dark:border-white/5"
+              >
+                Logout
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Link
+                to="/login"
+                className="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-surface-container dark:hover:bg-surface-container-high text-xs font-semibold text-gray-700 dark:text-on-surface transition-colors border border-gray-200 dark:border-white/5"
+              >
+                Login
+              </Link>
+              <Link
+                to="/register"
+                className="px-4 py-2 rounded-lg bg-gradient-to-r from-primary-container to-secondary text-white dark:text-on-primary-container font-semibold text-xs shadow-md hover:scale-[1.02] transition-transform"
+              >
+                Get Started
+              </Link>
+            </div>
+          )}
+
+          {/* Mobile hamburger button */}
+          <button
+            onClick={toggleMenu}
+            className="md:hidden p-2 rounded-lg bg-gray-100 dark:bg-surface-container text-gray-700 dark:text-on-surface-variant"
+            aria-label="Toggle menu"
+          >
+            <span className="material-symbols-outlined">{menuOpen ? 'close' : 'menu'}</span>
+          </button>
+        </div>
       </div>
 
-      <button
-        className="menu-btn"
-        id="menuBtn"
-        onClick={toggleMenu}
-        aria-label="Toggle Navigation"
-      >
-        {menuOpen ? '✕' : '☰'}
-      </button>
+      {/* Mobile Drawer */}
+      {menuOpen && (
+        <div className="md:hidden px-6 py-4 bg-white dark:bg-surface-container-lowest border-b border-gray-200 dark:border-white/5 space-y-3">
+          <Link to="/" onClick={closeMenu} className="block text-sm py-1.5 text-gray-800 dark:text-on-surface">Home</Link>
+          <Link to="/events" onClick={closeMenu} className="block text-sm py-1.5 text-gray-800 dark:text-on-surface">Explore Events</Link>
+          <a href="/#categories" onClick={closeMenu} className="block text-sm py-1.5 text-gray-800 dark:text-on-surface">Categories</a>
+          {user && (
+            <Link to="/my-bookings" onClick={closeMenu} className="block text-sm py-1.5 text-gray-800 dark:text-on-surface">My Bookings</Link>
+          )}
+          {user && (user.role === 'organizer' || isApprovedOrganizer) && (
+            <Link to="/organizer/dashboard" onClick={closeMenu} className="block text-sm py-1.5 text-purple-600 dark:text-primary">Organizer Dashboard</Link>
+          )}
+          {user?.role === 'organizer' && (
+            <Link to="/admin" onClick={closeMenu} className="block text-sm py-1.5 text-purple-600 dark:text-primary">Admin Dashboard</Link>
+          )}
+        </div>
+      )}
     </header>
   );
 };

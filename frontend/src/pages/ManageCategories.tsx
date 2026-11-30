@@ -11,18 +11,18 @@ interface Category {
 }
 
 const defaultCategories: Category[] = [
-  { id: 1, name: 'Technology', description: 'Tech events and conferences', icon: '💻', count: 2 },
-  { id: 2, name: 'Music', description: 'Music shows and concerts', icon: '🎵', count: 1 },
-  { id: 3, name: 'Education', description: 'Workshops and learning events', icon: '🎓', count: 1 },
-  { id: 4, name: 'Arts', description: 'Art and cultural events', icon: '🎨', count: 1 },
-  { id: 5, name: 'Business', description: 'Business and networking events', icon: '💼', count: 1 }
+  { id: 1, name: 'Technology', description: 'Tech events and conferences', icon: 'terminal', count: 2 },
+  { id: 2, name: 'Music', description: 'Music shows and concerts', icon: 'graphic_eq', count: 1 },
+  { id: 3, name: 'Education', description: 'Workshops and learning events', icon: 'school', count: 1 },
+  { id: 4, name: 'Arts', description: 'Art and cultural events', icon: 'palette', count: 1 },
+  { id: 5, name: 'Business', description: 'Business and networking events', icon: 'trending_up', count: 1 }
 ];
 
 const ManageCategories: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [icon, setIcon] = useState('✨');
+  const [icon, setIcon] = useState('category');
   const [editId, setEditId] = useState<number | null>(null);
 
   useEffect(() => {
@@ -50,7 +50,7 @@ const ManageCategories: React.FC = () => {
   const resetForm = () => {
     setName('');
     setDescription('');
-    setIcon('✨');
+    setIcon('category');
     setEditId(null);
   };
 
@@ -80,7 +80,7 @@ const ManageCategories: React.FC = () => {
               ...category,
               name: name.trim(),
               description: description.trim(),
-              icon: icon.trim() || '✨'
+              icon: icon.trim() || 'category'
             }
           : category
       );
@@ -93,7 +93,7 @@ const ManageCategories: React.FC = () => {
           : 1,
         name: name.trim(),
         description: description.trim(),
-        icon: icon.trim() || '✨',
+        icon: icon.trim() || 'category',
         count: 0
       };
 
@@ -106,28 +106,30 @@ const ManageCategories: React.FC = () => {
   const handleEdit = (category: Category) => {
     setName(category.name);
     setDescription(category.description || '');
-    setIcon(category.icon || '✨');
+    setIcon(category.icon || 'category');
     setEditId(category.id);
   };
 
   const handleDelete = (id: number) => {
-    if (window.confirm('Are you sure you want to delete this category?')) {
-      saveCategories(categories.filter((category) => category.id !== id));
+    const confirmed = window.confirm('Are you sure you want to delete this category?');
+    if (!confirmed) return;
 
-      if (editId === id) {
-        resetForm();
-      }
+    const updated = categories.filter((category) => category.id !== id);
+    saveCategories(updated);
+
+    if (editId === id) {
+      resetForm();
     }
   };
 
   return (
-    <div className="admin-layout">
+    <div className="admin-container">
       <AdminSidebar />
 
       <main className="admin-main">
         <div className="admin-header">
           <h1>Manage Categories</h1>
-          <p>Create and manage Eventify event categories.</p>
+          <p>Organize, create, and refine event categories across the platform.</p>
         </div>
 
         <div className="category-stat-card">
@@ -156,7 +158,7 @@ const ManageCategories: React.FC = () => {
 
             <input
               type="text"
-              placeholder="Enter emoji (e.g. 🎉)"
+              placeholder="Material Icon name (e.g. terminal, school, palette)"
               value={icon}
               onChange={(e) => setIcon(e.target.value)}
             />
@@ -178,7 +180,7 @@ const ManageCategories: React.FC = () => {
 
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
             gap: '16px',
             marginTop: '20px'
           }}>
@@ -189,24 +191,32 @@ const ManageCategories: React.FC = () => {
                   background: '#111629',
                   padding: '20px',
                   borderRadius: '12px',
-                  border: '1px solid rgba(255,255,255,0.06)'
+                  border: '1px solid rgba(255,255,255,0.06)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between'
                 }}
               >
-                <span style={{ fontSize: '26px' }}>{category.icon}</span>
-                <h3 style={{ marginTop: '8px', fontSize: '16px' }}>
-                  {category.name}
-                </h3>
-                <p style={{ color: '#9ca3af', fontSize: '13px' }}>
-                  {category.description || 'No description'}
-                </p>
-                <p style={{ color: '#9ca3af', fontSize: '13px' }}>
-                  {category.count} Events
-                </p>
+                <div>
+                  <span className="material-symbols-outlined" style={{ fontSize: '28px', color: '#c084fc' }}>
+                    {category.icon || 'category'}
+                  </span>
+                  <h3 style={{ marginTop: '8px', fontSize: '16px', color: '#f8fafc' }}>
+                    {category.name}
+                  </h3>
+                  <p style={{ color: '#9ca3af', fontSize: '13px', marginTop: '4px' }}>
+                    {category.description || 'No description'}
+                  </p>
+                  <p style={{ color: '#9ca3af', fontSize: '12px', marginTop: '8px' }}>
+                    {category.count} Active Events
+                  </p>
+                </div>
 
-                <div style={{ display: 'flex', gap: '10px', marginTop: '12px' }}>
+                <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
                   <button
                     className="category-edit-btn"
                     onClick={() => handleEdit(category)}
+                    style={{ flex: 1, padding: '8px', borderRadius: '6px', cursor: 'pointer' }}
                   >
                     Edit
                   </button>
@@ -214,6 +224,7 @@ const ManageCategories: React.FC = () => {
                   <button
                     className="category-delete-btn"
                     onClick={() => handleDelete(category.id)}
+                    style={{ flex: 1, padding: '8px', borderRadius: '6px', cursor: 'pointer' }}
                   >
                     Delete
                   </button>

@@ -10,6 +10,16 @@
 }
 
 :root {
+    --background: #f8fafc;
+    --card-background: #ffffff;
+    --primary: #7c3aed;
+    --secondary: #9333ea;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: rgba(0, 0, 0, 0.08);
+}
+
+html.dark {
     --background: #080b18;
     --card-background: #111629;
     --primary: #8b5cf6;

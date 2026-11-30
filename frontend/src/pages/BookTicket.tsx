@@ -132,18 +132,18 @@ function BookTicket() {
     <div className="relative pt-28 pb-20 min-h-screen">
       <div className="max-w-4xl mx-auto px-6">
         <div className="text-center mb-10">
-          <span className="text-xs font-bold uppercase tracking-widest text-primary">RESERVATION ENGINE</span>
+          <span className="text-xs font-bold uppercase tracking-widest text-primary">Ticket Checkout</span>
           <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-on-surface mt-2">
-            Secure Your <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">Event Pass</span>
+            Secure Your <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">Event Ticket</span>
           </h1>
           <p className="text-xs text-on-surface-variant mt-2">
-            Instant booking confirmation with cryptographic verification.
+            Quick, simple registration with instant confirmation sent to your email.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
           {/* Left summary card */}
-          <div className="md:col-span-5 rounded-3xl bg-surface-container/80 border border-white/5 p-6 backdrop-blur-xl shadow-xl flex flex-col justify-between">
+          <div className="md:col-span-5 rounded-3xl bg-surface-container/80 border border-outline/15 p-6 backdrop-blur-xl shadow-xl flex flex-col justify-between">
             <div>
               <span className="px-3 py-1 rounded-full bg-surface-container-highest text-primary text-[11px] font-bold uppercase">
                 {event.category}
@@ -161,7 +161,7 @@ function BookTicket() {
               </div>
             </div>
 
-            <div className="pt-6 mt-6 border-t border-white/5">
+            <div className="pt-6 mt-6 border-t border-outline/15">
               <span className="text-xs text-outline font-medium">Ticket Price</span>
               <div className="text-2xl font-bold text-primary mt-1">
                 {ticketPrice === 0 ? 'Free' : `₹${ticketPrice}`} <span className="text-xs text-outline font-normal">/ person</span>
@@ -170,7 +170,7 @@ function BookTicket() {
           </div>
 
           {/* Right form */}
-          <div className="md:col-span-7 rounded-3xl bg-surface-container/90 border border-white/5 p-6 sm:p-8 backdrop-blur-xl shadow-2xl">
+          <div className="md:col-span-7 rounded-3xl bg-surface-container/90 border border-outline/15 p-6 sm:p-8 backdrop-blur-xl shadow-2xl">
             <h3 className="font-display font-bold text-lg text-on-surface mb-6">Attendee Information</h3>
 
             <form onSubmit={handleBooking} className="space-y-4">
@@ -182,7 +182,7 @@ function BookTicket() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
-                  className="w-full px-4 py-3 rounded-xl bg-surface-container-lowest border border-white/10 text-sm text-on-surface focus:outline-none focus:border-primary transition-colors"
+                  className="w-full px-4 py-3 rounded-xl bg-surface-container-lowest border border-outline/20 text-sm text-on-surface focus:outline-none focus:border-primary transition-colors"
                 />
               </div>
 
@@ -194,7 +194,7 @@ function BookTicket() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="w-full px-4 py-3 rounded-xl bg-surface-container-lowest border border-white/10 text-sm text-on-surface focus:outline-none focus:border-primary transition-colors"
+                  className="w-full px-4 py-3 rounded-xl bg-surface-container-lowest border border-outline/20 text-sm text-on-surface focus:outline-none focus:border-primary transition-colors"
                 />
               </div>
 
@@ -206,7 +206,7 @@ function BookTicket() {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   required
-                  className="w-full px-4 py-3 rounded-xl bg-surface-container-lowest border border-white/10 text-sm text-on-surface focus:outline-none focus:border-primary transition-colors"
+                  className="w-full px-4 py-3 rounded-xl bg-surface-container-lowest border border-outline/20 text-sm text-on-surface focus:outline-none focus:border-primary transition-colors"
                 />
               </div>
 
@@ -216,15 +216,15 @@ function BookTicket() {
                   <button
                     type="button"
                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                    className="w-10 h-10 rounded-xl bg-surface-container-high border border-white/5 flex items-center justify-center text-lg font-bold hover:bg-surface-container-highest transition-colors"
+                    className="w-10 h-10 rounded-xl bg-surface-container-high border border-outline/15 flex items-center justify-center text-lg font-bold hover:bg-surface-container-highest transition-colors text-on-surface"
                   >
                     -
                   </button>
-                  <span className="w-12 text-center font-display font-bold text-lg">{quantity}</span>
+                  <span className="w-12 text-center font-display font-bold text-lg text-on-surface">{quantity}</span>
                   <button
                     type="button"
                     onClick={() => setQuantity(Math.min(10, quantity + 1))}
-                    className="w-10 h-10 rounded-xl bg-surface-container-high border border-white/5 flex items-center justify-center text-lg font-bold hover:bg-surface-container-highest transition-colors"
+                    className="w-10 h-10 rounded-xl bg-surface-container-high border border-outline/15 flex items-center justify-center text-lg font-bold hover:bg-surface-container-highest transition-colors text-on-surface"
                   >
                     +
                   </button>
@@ -232,7 +232,7 @@ function BookTicket() {
               </div>
 
               {/* Total & Submit */}
-              <div className="pt-6 border-t border-white/5 flex items-center justify-between">
+              <div className="pt-6 border-t border-outline/15 flex items-center justify-between">
                 <div>
                   <span className="text-xs text-outline">Total Amount:</span>
                   <p className="text-xl font-bold text-tertiary">

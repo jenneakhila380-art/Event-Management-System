@@ -98,10 +98,10 @@ function ManageMyEvents() {
 
                 <h2>{event.title}</h2>
 
-                <p>📅 {event.eventDate}</p>
-                <p>🕒 {event.startTime} - {event.endTime}</p>
-                <p>📍 {event.location}</p>
-                <p>🎟️ ₹{event.price}</p>
+                <p className="flex items-center gap-2"><span className="material-symbols-outlined text-sm text-primary">calendar_today</span> <span>{event.eventDate}</span></p>
+                <p className="flex items-center gap-2"><span className="material-symbols-outlined text-sm text-secondary">schedule</span> <span>{event.startTime} - {event.endTime}</span></p>
+                <p className="flex items-center gap-2"><span className="material-symbols-outlined text-sm text-secondary">location_on</span> <span>{event.location}</span></p>
+                <p className="flex items-center gap-2"><span className="material-symbols-outlined text-sm text-tertiary">payments</span> <span>₹{event.price}</span></p>
                 <p>Total Tickets: {event.totalTickets}</p>
 
                 <p className="my-event-description">

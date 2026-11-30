@@ -92,9 +92,9 @@ export const ExploreEvents: React.FC = () => {
       <div className="max-w-[1440px] mx-auto px-6 md:px-12 relative z-10">
         {/* Header Block */}
         <section className="pt-6 pb-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-high/80 text-xs font-bold text-on-surface-variant mb-4 border border-white/5">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-high/80 text-xs font-bold text-on-surface-variant mb-4 border border-outline/15">
             <span className="w-2 h-2 rounded-full bg-tertiary animate-pulse" />
-            <span>DISCOVERY ENGINE • ACTIVE RADAR</span>
+            <span>CURATED DISCOVERIES • LIVE CALENDAR</span>
           </div>
 
           <h1 className="font-display font-extrabold text-4xl sm:text-5xl text-on-surface tracking-tight leading-tight mb-4">
@@ -107,8 +107,8 @@ export const ExploreEvents: React.FC = () => {
 
         {/* Integrated High-Precision Search Box */}
         <section className="mb-8">
-          <div className="w-full p-2.5 bg-surface-container/90 border border-white/5 rounded-2xl shadow-2xl backdrop-blur-2xl grid grid-cols-1 md:grid-cols-12 gap-3">
-            <div className="md:col-span-6 flex items-center gap-3 px-4 py-3 bg-surface-container-lowest/80 rounded-xl">
+          <div className="w-full p-2.5 bg-surface-container/90 border border-outline/15 rounded-2xl shadow-xl backdrop-blur-2xl grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div className="md:col-span-6 flex items-center gap-3 px-4 py-3 bg-surface-container-lowest/80 rounded-xl border border-outline/10">
               <span className="material-symbols-outlined text-primary">search</span>
               <div className="flex flex-col flex-1">
                 <label className="text-[10px] text-outline uppercase tracking-wider font-semibold">Search Keywords</label>
@@ -122,7 +122,7 @@ export const ExploreEvents: React.FC = () => {
               </div>
             </div>
 
-            <div className="md:col-span-4 flex items-center gap-3 px-4 py-3 bg-surface-container-lowest/80 rounded-xl">
+            <div className="md:col-span-4 flex items-center gap-3 px-4 py-3 bg-surface-container-lowest/80 rounded-xl border border-outline/10">
               <span className="material-symbols-outlined text-secondary">location_on</span>
               <div className="flex flex-col flex-1">
                 <label className="text-[10px] text-outline uppercase tracking-wider font-semibold">Location / City</label>
@@ -139,7 +139,7 @@ export const ExploreEvents: React.FC = () => {
             <div className="md:col-span-2 flex items-center">
               <button
                 type="button"
-                className="w-full h-full min-h-[48px] rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary-container font-bold text-sm shadow-[0_0_20px_rgba(160,120,255,0.35)] flex items-center justify-center gap-2"
+                className="w-full h-full min-h-[48px] rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary-container font-bold text-sm shadow-[0_0_20px_rgba(160,120,255,0.35)] flex items-center justify-center gap-2 hover:scale-[1.02] transition-transform"
               >
                 <span>Filter</span>
                 <span className="material-symbols-outlined text-sm">tune</span>
@@ -160,7 +160,7 @@ export const ExploreEvents: React.FC = () => {
                   className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-bold transition-all border ${
                     active
                       ? 'bg-gradient-to-r from-primary-container to-secondary text-on-primary-container border-transparent shadow-[0_0_15px_rgba(160,120,255,0.4)]'
-                      : 'bg-surface-container/70 text-on-surface-variant hover:text-on-surface border-white/5 hover:border-white/15'
+                      : 'bg-surface-container/70 text-on-surface-variant hover:text-on-surface border-outline/15 hover:border-outline/30'
                   }`}
                 >
                   <span className="material-symbols-outlined text-sm">{cat.icon}</span>
@@ -172,7 +172,7 @@ export const ExploreEvents: React.FC = () => {
         </section>
 
         {/* Toolbar: Count & Sort */}
-        <div className="flex items-center justify-between gap-4 mb-8 pt-4 border-t border-white/5">
+        <div className="flex items-center justify-between gap-4 mb-8 pt-4 border-t border-outline/15">
           <div className="text-xs font-semibold text-on-surface-variant">
             Showing <span className="text-primary font-bold text-sm">{filteredEvents.length}</span> live events
           </div>
@@ -181,7 +181,7 @@ export const ExploreEvents: React.FC = () => {
             <select
               value={priceFilter}
               onChange={(e) => setPriceFilter(e.target.value)}
-              className="px-3 py-2 rounded-xl bg-surface-container border border-white/5 text-xs text-on-surface focus:outline-none cursor-pointer"
+              className="px-3 py-2 rounded-xl bg-surface-container border border-outline/15 text-xs text-on-surface focus:outline-none cursor-pointer"
             >
               <option value="all">All Prices</option>
               <option value="free">Free Events</option>
@@ -191,7 +191,7 @@ export const ExploreEvents: React.FC = () => {
             <select
               value={sortOption}
               onChange={(e) => setSortOption(e.target.value)}
-              className="px-3 py-2 rounded-xl bg-surface-container border border-white/5 text-xs text-on-surface focus:outline-none cursor-pointer"
+              className="px-3 py-2 rounded-xl bg-surface-container border border-outline/15 text-xs text-on-surface focus:outline-none cursor-pointer"
             >
               <option value="default">Sort: Default</option>
               <option value="price-low">Price: Low to High</option>
