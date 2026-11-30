@@ -1,0 +1,109 @@
+.organizer-add-event-layout {
+  min-height: 100vh;
+  display: flex;
+  background: #f1f5f9;
+}
+
+.organizer-add-event-content {
+  flex: 1;
+  min-width: 0;
+  padding: 35px;
+  box-sizing: border-box;
+}
+
+.organizer-add-event-content h1 {
+  color: #172554;
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.organizer-add-event-content > p {
+  color: #64748b;
+  margin-bottom: 25px;
+}
+
+.organizer-add-event-form {
+  max-width: 850px;
+  background: #fff;
+  padding: 30px;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+}
+
+.organizer-add-event-form label {
+  display: block;
+  color: #334155;
+  font-weight: 600;
+  margin: 18px 0 8px;
+}
+
+.organizer-add-event-form input,
+.organizer-add-event-form select,
+.organizer-add-event-form textarea {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 15px;
+  box-sizing: border-box;
+  background: #fff;
+  outline: none;
+}
+
+.organizer-add-event-form input:focus,
+.organizer-add-event-form select:focus,
+.organizer-add-event-form textarea:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.organizer-add-event-form textarea {
+  resize: vertical;
+  font-family: inherit;
+}
+
+.organizer-time-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.organizer-add-event-form button {
+  padding: 13px 22px;
+  margin: 22px 10px 0 0;
+  border: none;
+  border-radius: 8px;
+  background: #2563eb;
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.organizer-add-event-form button:hover {
+  background: #1d4ed8;
+}
+
+.organizer-add-event-form .organizer-cancel-btn {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.organizer-add-event-form .organizer-cancel-btn:hover {
+  background: #cbd5e1;
+}
+
+@media (max-width: 700px) {
+  .organizer-add-event-content {
+    padding: 20px;
+  }
+
+  .organizer-add-event-form {
+    padding: 20px;
+  }
+
+  .organizer-time-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}

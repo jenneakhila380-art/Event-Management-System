@@ -15,7 +15,21 @@ import BookingConfirmation from './pages/BookingConfirmation';
 import Payment from './pages/Payment';
 import AdminDashboard from './pages/AdminDashboard';
 import AddEvent from './pages/AddEvent';
-
+import ManageUsers from './pages/ManageUsers';
+import ManageEvents from './pages/ManageEvents';
+import ManageOrganizers from './pages/ManageOrganizers';
+import ManageCategories from './pages/ManageCategories';
+import ManagePayments from './pages/ManagePayments';
+import ReportedContent from './pages/ReportedContent';
+import OrganizerRegister from './pages/OrganizerRegister';
+import BecomeOrganizer from './pages/BecomeOrganizer';
+import OrganizerDashboard from './pages/OrganizerDashboard';
+import OrganizerAddEvent from './pages/OrganizerAddEvent';
+import ManageMyEvents from './pages/ManageMyEvents';
+import EditOrganizerEvent from './pages/EditOrganizerEvents';
+import OrganizerAttendees from './pages/OrganizerAntendees';
+import OrganizerBookings from './pages/OrganizerBookings';
+import OrganizerReports from './pages/OrganizerReports';
 export const App: React.FC = () => {
   return (
     <div className="app-container">
@@ -56,6 +70,28 @@ export const App: React.FC = () => {
             path="/admin/add-event"
             element={<AddEvent />}
           />
+          <Route path="/admin/users" element={<ManageUsers />} />
+          <Route path="/admin/events" element={<ManageEvents />} />
+          <Route path="/admin/organizers" element={<ManageOrganizers />} />
+          <Route path="/admin/categories" element={<ManageCategories />} />
+          <Route path="/admin/payments" element={<ManagePayments />} />
+          <Route path="/admin/reports" element={<ReportedContent />} />
+          <Route path="/organizer-register" element={<OrganizerRegister />} />
+          <Route path="/become-organizer"
+          element={<BecomeOrganizer />} />
+          <Route path="/organizer/dashboard"
+          element={<OrganizerDashboard />} />
+          <Route path="/organizer/add-event"
+          element={<OrganizerAddEvent />} />
+          <Route path="/organizer/events" element={<ManageMyEvents />} />
+          <Route path="/organizer/edit-event/:eventId"
+          element={<EditOrganizerEvent />} />
+          <Route path="/organizer/attendees" 
+          element={<OrganizerAttendees />} />
+          <Route path="/organizer/bookings"
+          element={<OrganizerBookings />} />
+          <Route path="/organizer/reports"
+          element={<OrganizerReports />} />
         </Routes>
       </main>
 

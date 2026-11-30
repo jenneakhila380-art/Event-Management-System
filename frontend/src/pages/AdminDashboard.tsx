@@ -3,55 +3,93 @@ import { useState, useEffect } from 'react';
 import AdminSidebar from '../components/AdminSidebar';
 import '../styles/admin.css';
 
+interface Booking {
+  bookingId?: string | number;
+  totalPrice?: number;
+  ticketPrice?: number;
+  quantity?: number;
+  paymentStatus?: string;
+  status?: string;
+}
+
 function AdminDashboard() {
   const navigate = useNavigate();
-  
 
   const [totalEvents, setTotalEvents] = useState(0);
-  const [totalBookings,setTotalBookings]= useState(0);
-  const [totalRevenue,setTotalRevenue]= useState(0);
+  const [totalBookings, setTotalBookings] = useState(0);
+  const [totalRevenue, setTotalRevenue] = useState(0);
 
   useEffect(() => {
-    const events = JSON.parse(
-      localStorage.getItem('adminEvents') || '[]'
-    );
+    try {
+      const events = JSON.parse(
+        localStorage.getItem('adminEvents') || '[]'
+      );
 
-    setTotalEvents(events.length);
-    const bookings = JSON.parse(
-      localStorage.getItem('myBookings') || '[]'
-    );
+      setTotalEvents(Array.isArray(events) ? events.length : 0);
 
-   // Remove duplicate booking records
-const uniqueBookings = Array.from(
-  new Map(
-    bookings.map((booking: any) => [
-      booking.bookingId,
-      booking
-    ])
-  ).values()
-);
+      const bookings: Booking[] = JSON.parse(
+        localStorage.getItem('myBookings') || '[]'
+      );
 
-// Update total bookings
-setTotalBookings(uniqueBookings.length);
+      if (!Array.isArray(bookings)) {
+        setTotalBookings(0);
+        setTotalRevenue(0);
+        return;
+      }
 
-// Calculate total revenue
-const revenue = uniqueBookings.reduce(
-  (sum: number, booking: any) => {
-    return sum + Number(
-      booking.totalPrice ??
-      (Number(booking.ticketPrice || 0) *
-       Number(booking.quantity || 1))
-    );
-  },
-  0
-);
+      // Remove duplicate booking records
+      const uniqueBookings = Array.from(
+        new Map(
+          bookings.map((booking, index) => [
+            booking.bookingId != null
+              ? booking.bookingId
+              : `booking-${index}`,
+            booking
+          ])
+        ).values()
+      );
 
-setTotalRevenue(revenue);
+      setTotalBookings(uniqueBookings.length);
+
+      // Calculate revenue only from successful payments
+      const successfulBookings = uniqueBookings.filter(
+        (booking) => {
+          const status = (
+            booking.paymentStatus || booking.status || ''
+          ).toLowerCase();
+
+          return (
+            status.includes('success') ||
+            status.includes('paid') ||
+            status.includes('complete')
+          );
+        }
+      );
+
+      const revenue = successfulBookings.reduce(
+        (sum, booking) => {
+          const amount = Number(
+            booking.totalPrice ??
+            (
+              Number(booking.ticketPrice || 0) *
+              Number(booking.quantity || 1)
+            )
+          );
+
+          return sum + amount;
+        },
+        0
+      );
+
+      setTotalRevenue(revenue);
+
+    } catch (error) {
+      console.error('Error loading admin dashboard:', error);
+    }
   }, []);
 
   return (
     <div className="admin-layout">
-
       <AdminSidebar />
 
       <main className="admin-dashboard">
@@ -100,8 +138,8 @@ setTotalRevenue(revenue);
         </div>
 
       </main>
-
     </div>
   );
 }
+
 export default AdminDashboard;

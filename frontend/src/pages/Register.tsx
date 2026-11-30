@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { setAuthSession, loginAsGuest, loginWithGoogle } from '../utils/auth';
+import {
+  setAuthSession,
+  loginAsGuest,
+  loginWithGoogle
+} from '../utils/auth';
 
 const Register: React.FC = () => {
   const navigate = useNavigate();
@@ -12,6 +16,14 @@ const Register: React.FC = () => {
   const [role, setRole] = useState<'attendee' | 'organizer'>('attendee');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  const goToNextPage = () => {
+    if (role === 'organizer') {
+      navigate('/become-organizer');
+    } else {
+      navigate('/events');
+    }
+  };
 
   const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -32,9 +44,7 @@ const Register: React.FC = () => {
     try {
       const response = await fetch('http://localhost:5001/api/auth/signup', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: name.trim(),
           email: email.trim(),
@@ -49,12 +59,12 @@ const Register: React.FC = () => {
         throw new Error(data.error || 'Failed to create account');
       }
 
-      // Save token and user in session
       setAuthSession(data.token, data.user);
       localStorage.setItem('token', data.token);
       localStorage.setItem('user', JSON.stringify(data.user));
 
-      navigate('/events');
+      goToNextPage();
+
     } catch (err: any) {
       if (err.message?.includes('Failed to fetch') || err.name === 'TypeError') {
         const demoUser = {
@@ -63,12 +73,15 @@ const Register: React.FC = () => {
           email: email.trim(),
           role: role
         };
+
         setAuthSession('demo-offline-token', demoUser);
         localStorage.setItem('token', 'demo-offline-token');
         localStorage.setItem('user', JSON.stringify(demoUser));
-        navigate('/events');
+
+        goToNextPage();
         return;
       }
+
       setErrorMsg(err.message || 'Something went wrong. Please try again.');
     } finally {
       setLoading(false);
@@ -124,9 +137,10 @@ const Register: React.FC = () => {
             required
           />
 
-          <label>I am an</label>
-          <div style={{ display: 'flex', gap: '15px', marginBottom: '14px' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', color: '#f8fafc', fontSize: '14px' }}>
+          <label className="role-heading">I am an</label>
+
+          <div className="role-selection">
+            <label className="role-option">
               <input
                 type="radio"
                 name="role"
@@ -134,9 +148,13 @@ const Register: React.FC = () => {
                 checked={role === 'attendee'}
                 onChange={() => setRole('attendee')}
               />
-              Attendee
+              <span className="role-card">
+                <span className="role-icon">🎟️</span>
+                <strong>Attendee</strong>
+              </span>
             </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', color: '#f8fafc', fontSize: '14px' }}>
+
+            <label className="role-option">
               <input
                 type="radio"
                 name="role"
@@ -144,7 +162,10 @@ const Register: React.FC = () => {
                 checked={role === 'organizer'}
                 onChange={() => setRole('organizer')}
               />
-              Organizer
+              <span className="role-card">
+                <span className="role-icon">🎤</span>
+                <strong>Organizer</strong>
+              </span>
             </label>
           </div>
 

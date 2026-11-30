@@ -18,6 +18,10 @@ function AdminSidebar() {
           📊 Dashboard
         </NavLink>
 
+        <NavLink to="/admin/add-event">
+          ➕ Add New Event
+        </NavLink>
+
         <NavLink to="/admin/users">
           👥 Manage Users
         </NavLink>
