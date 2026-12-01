@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 
 import OrganizerSidebar from '../components/OrganizerSidebar';
+import { getAuthToken } from '../utils/auth';
 import '../styles/organizer-dashboard.css';
 
 interface EventItem {
@@ -47,32 +48,28 @@ function OrganizerDashboard() {
   const [filter, setFilter] = useState('All');
 
   useEffect(() => {
-    try {
-      const savedEvents = JSON.parse(
-        localStorage.getItem('adminEvents') || '[]'
-      );
+    const fetchDashboard = async () => {
+      try {
+        const token = getAuthToken();
+        const response = await fetch('http://localhost:5001/api/organizers/dashboard', {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
 
-      const savedBookings = JSON.parse(
-        localStorage.getItem('myBookings') || '[]'
-      );
+        if (!response.ok) {
+          throw new Error('Failed to load organizer dashboard');
+        }
 
-      setEvents(Array.isArray(savedEvents) ? savedEvents : []);
-
-      if (Array.isArray(savedBookings)) {
-        const unique = Array.from(
-          new Map(
-            savedBookings.map((booking: Booking, index: number) => [
-              booking.bookingId ?? booking.id ?? `booking-${index}`,
-              booking
-            ])
-          ).values()
-        );
-
-        setBookings(unique as Booking[]);
+        const data = await response.json();
+        setEvents(Array.isArray(data.events) ? data.events : []);
+        setBookings(Array.isArray(data.bookings) ? data.bookings : []);
+      } catch (error) {
+        console.error('Dashboard loading error:', error);
+        setEvents([]);
+        setBookings([]);
       }
-    } catch (error) {
-      console.error('Dashboard loading error:', error);
-    }
+    };
+
+    fetchDashboard();
   }, []);
 
   const successfulBookings = bookings.filter((booking) => {

@@ -1,22 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import OrganizerSidebar from '../components/OrganizerSidebar';
+import { getAuthToken } from '../utils/auth';
 import '../styles/organizer-add-event.css';
-
-interface EventItem {
-  id: number;
-  title: string;
-  category: string;
-  eventDate: string;
-  startTime: string;
-  endTime: string;
-  location: string;
-  price: number;
-  totalTickets: number;
-  description: string;
-  status: string;
-  [key: string]: unknown;
-}
 
 function EditOrganizerEvent() {
   const { eventId } = useParams();
@@ -37,40 +23,36 @@ function EditOrganizerEvent() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    try {
-      const savedEvents = JSON.parse(
-        localStorage.getItem('organizerEvents') || '[]'
-      );
+    const loadEvent = async () => {
+      try {
+        const response = await fetch(`http://localhost:5001/api/events/${eventId}`);
+        if (!response.ok) {
+          throw new Error('Event not found');
+        }
 
-      const selectedEvent = savedEvents.find(
-        (item: EventItem) => item.id === Number(eventId)
-      );
+        const selectedEvent = await response.json();
 
-      if (!selectedEvent) {
+        setEvent({
+          title: selectedEvent.title || '',
+          category: selectedEvent.category || '',
+          eventDate: selectedEvent.event_date || '',
+          startTime: selectedEvent.start_time || '',
+          endTime: selectedEvent.end_time || '',
+          location: selectedEvent.location || '',
+          price: String(selectedEvent.price ?? 0),
+          totalTickets: String(selectedEvent.total_tickets ?? 100),
+          description: selectedEvent.description || ''
+        });
+
+        setLoading(false);
+      } catch (error) {
+        console.error('Error loading event:', error);
         alert('Event not found!');
         navigate('/organizer/events');
-        return;
       }
+    };
 
-      setEvent({
-        title: selectedEvent.title,
-        category: selectedEvent.category,
-        eventDate: selectedEvent.eventDate,
-        startTime: selectedEvent.startTime,
-        endTime: selectedEvent.endTime,
-        location: selectedEvent.location,
-        price: String(selectedEvent.price),
-        totalTickets: String(selectedEvent.totalTickets),
-        description: selectedEvent.description
-      });
-
-      setLoading(false);
-
-    } catch (error) {
-      console.error('Error loading event:', error);
-      alert('Unable to load event.');
-      navigate('/organizer/events');
-    }
+    loadEvent();
   }, [eventId, navigate]);
 
   const handleChange = (
@@ -82,36 +64,40 @@ function EditOrganizerEvent() {
     });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     try {
-      const savedEvents: EventItem[] = JSON.parse(
-        localStorage.getItem('organizerEvents') || '[]'
-      );
+      const token = getAuthToken();
+      const response = await fetch(`http://localhost:5001/api/events/${eventId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          title: event.title.trim(),
+          category: event.category.toLowerCase(),
+          event_date: event.eventDate,
+          start_time: event.startTime,
+          end_time: event.endTime,
+          location: event.location.trim(),
+          price: Number(event.price),
+          total_tickets: Number(event.totalTickets),
+          description: event.description.trim(),
+        }),
+      });
 
-      const updatedEvents = savedEvents.map((item) =>
-        item.id === Number(eventId)
-          ? {
-              ...item,
-              ...event,
-              price: Number(event.price),
-              totalTickets: Number(event.totalTickets)
-            }
-          : item
-      );
-
-      localStorage.setItem(
-        'organizerEvents',
-        JSON.stringify(updatedEvents)
-      );
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Unable to update event');
+      }
 
       alert('Event updated successfully!');
       navigate('/organizer/events');
-
     } catch (error) {
       console.error('Error updating event:', error);
-      alert('Unable to update event. Please try again.');
+      alert(error instanceof Error ? error.message : 'Unable to update event. Please try again.');
     }
   };
 
@@ -150,12 +136,17 @@ function EditOrganizerEvent() {
             required
           >
             <option value="">Select Category</option>
-            <option value="Workshops">Workshops</option>
-            <option value="Conferences">Conferences</option>
-            <option value="Concerts">Concerts</option>
-            <option value="Sports">Sports</option>
-            <option value="Cultural Events">Cultural Events</option>
-            <option value="Seminars">Seminars</option>
+            <option value="technology">Technology</option>
+            <option value="music">Music</option>
+            <option value="education">Education</option>
+            <option value="arts">Arts</option>
+            <option value="business">Business</option>
+            <option value="workshops">Workshops</option>
+            <option value="conferences">Conferences</option>
+            <option value="concerts">Concerts</option>
+            <option value="sports">Sports</option>
+            <option value="cultural events">Cultural Events</option>
+            <option value="seminars">Seminars</option>
           </select>
 
           <label>Event Date</label>

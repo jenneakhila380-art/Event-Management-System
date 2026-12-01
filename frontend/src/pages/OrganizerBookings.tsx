@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import OrganizerSidebar from '../components/OrganizerSidebar';
+import { getAuthToken } from '../utils/auth';
 import '../styles/organizer-bookings.css';
 
 interface Booking {
@@ -10,9 +11,11 @@ interface Booking {
   name?: string;
   userName?: string;
   attendeeName?: string;
+  attendeeEmail?: string;
   email?: string;
   userEmail?: string;
   quantity?: number;
+  totalPrice?: number;
   totalAmount?: number;
   paymentStatus?: string;
   paymentMethod?: string;
@@ -23,33 +26,35 @@ function OrganizerBookings() {
   const [bookings, setBookings] = useState<Booking[]>([]);
 
   useEffect(() => {
-    const allBookings = JSON.parse(
-      localStorage.getItem('myBookings') || '[]'
-    );
+    const fetchBookings = async () => {
+      try {
+        const token = getAuthToken();
+        const response = await fetch('http://localhost:5001/api/organizers/bookings', {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (!response.ok) {
+          throw new Error('Failed to load organizer bookings');
+        }
+        const data = await response.json();
+        setBookings(Array.isArray(data.bookings) ? data.bookings : []);
+      } catch (err) {
+        console.error('Error loading organizer bookings:', err);
+        setBookings([]);
+      }
+    };
 
-    const organizerEvents = JSON.parse(
-      localStorage.getItem('organizerEvents') || '[]'
-    );
-
-    const eventIds = organizerEvents.map(
-      (event: { id: number }) => event.id
-    );
-
-    const filteredBookings = allBookings.filter(
-      (booking: Booking) =>
-        eventIds.includes(Number(booking.eventId))
-    );
-
-    setBookings(filteredBookings);
+    fetchBookings();
   }, []);
 
   const successfulBookings = bookings.filter(
-    booking =>
-      booking.paymentStatus?.toLowerCase() === 'successful'
+    (booking) => {
+      const s = (booking.paymentStatus || '').toLowerCase();
+      return s === 'completed' || s === 'successful' || s === 'paid';
+    }
   );
 
   const totalRevenue = successfulBookings.reduce(
-    (total, booking) => total + Number(booking.totalAmount || 0),
+    (total, booking) => total + Number(booking.totalPrice ?? booking.totalAmount ?? 0),
     0
   );
 
@@ -111,7 +116,8 @@ function OrganizerBookings() {
                       </td>
 
                       <td>
-                        {booking.userEmail ||
+                        {booking.attendeeEmail ||
+                          booking.userEmail ||
                           booking.email ||
                           'Not available'}
                       </td>
@@ -120,7 +126,7 @@ function OrganizerBookings() {
 
                       <td>{booking.quantity || 1}</td>
 
-                      <td>₹{booking.totalAmount || 0}</td>
+                      <td>₹{Number(booking.totalPrice ?? booking.totalAmount ?? 0)}</td>
 
                       <td>{booking.paymentStatus || 'Pending'}</td>
 

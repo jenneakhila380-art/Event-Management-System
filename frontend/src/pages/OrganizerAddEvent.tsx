@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import OrganizerSidebar from '../components/OrganizerSidebar';
+import { getAuthToken, getAuthUser } from '../utils/auth';
 import '../styles/organizer-add-event.css';
 
 function OrganizerAddEvent() {
@@ -17,6 +18,7 @@ function OrganizerAddEvent() {
     totalTickets: '',
     description: ''
   });
+  const [submitting, setSubmitting] = useState(false);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
@@ -27,43 +29,48 @@ function OrganizerAddEvent() {
     });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitting(true);
 
     try {
-      const existingEvents = JSON.parse(
-        localStorage.getItem('organizerEvents') || '[]'
-      );
+      const token = getAuthToken();
+      const user = getAuthUser();
 
-      if (!Array.isArray(existingEvents)) {
-        alert('Unable to load existing events.');
-        return;
+      const response = await fetch('http://localhost:5001/api/events', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          title: event.title.trim(),
+          category: event.category.toLowerCase(),
+          event_date: event.eventDate,
+          start_time: event.startTime,
+          end_time: event.endTime,
+          location: event.location.trim(),
+          price: Number(event.price),
+          total_tickets: Number(event.totalTickets),
+          status: 'Published',
+          description: event.description.trim(),
+          created_by: user?.id || null,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Unable to create event.');
       }
 
-      const newEvent = {
-        id: Date.now(),
-        ...event,
-        price: Number(event.price),
-        totalTickets: Number(event.totalTickets),
-        organizerEmail: localStorage.getItem('organizerEmail') || '',
-        status: 'Published',
-        createdAt: new Date().toISOString()
-      };
-
-      existingEvents.push(newEvent);
-
-      localStorage.setItem(
-        'organizerEvents',
-        JSON.stringify(existingEvents)
-      );
-
       alert('Your event has been created successfully!');
-
       navigate('/organizer/events');
-
     } catch (error) {
       console.error('Error creating event:', error);
-      alert('Unable to create event. Please try again.');
+      alert(error instanceof Error ? error.message : 'Unable to create event. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -96,12 +103,17 @@ function OrganizerAddEvent() {
             required
           >
             <option value="">Select Category</option>
-            <option value="Workshops">Workshops</option>
-            <option value="Conferences">Conferences</option>
-            <option value="Concerts">Concerts</option>
-            <option value="Sports">Sports</option>
-            <option value="Cultural Events">Cultural Events</option>
-            <option value="Seminars">Seminars</option>
+            <option value="technology">Technology</option>
+            <option value="music">Music</option>
+            <option value="education">Education</option>
+            <option value="arts">Arts</option>
+            <option value="business">Business</option>
+            <option value="workshops">Workshops</option>
+            <option value="conferences">Conferences</option>
+            <option value="concerts">Concerts</option>
+            <option value="sports">Sports</option>
+            <option value="cultural events">Cultural Events</option>
+            <option value="seminars">Seminars</option>
           </select>
 
           <label>Event Date</label>
@@ -179,8 +191,8 @@ function OrganizerAddEvent() {
             required
           />
 
-          <button type="submit">
-            Create Event
+          <button type="submit" disabled={submitting}>
+            {submitting ? 'Creating...' : 'Create Event'}
           </button>
 
           <button

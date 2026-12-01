@@ -1,14 +1,27 @@
 import { Router, Request, Response } from 'express';
+import jwt from 'jsonwebtoken';
 import { query } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 
 const router = Router();
 
+function getOptionalUserId(req: Request): number | null {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
+  const token = authHeader.split(' ')[1];
+  const secret = process.env.JWT_SECRET || 'super_secret_eventify_jwt_key_2026';
+  try {
+    const decoded = jwt.verify(token, secret) as { userId: number };
+    return decoded.userId || null;
+  } catch {
+    return null;
+  }
+}
+
 // GET /api/events
-// Supports filters identical to events.js: search, location, category, price, sort, featured
 router.get('/', async (req: Request, res: Response): Promise<void> => {
   try {
-    const { search, location, category, price, sort, featured } = req.query;
+    const { search, location, category, price, sort, featured, createdBy } = req.query;
 
     const conditions: string[] = [];
     const params: any[] = [];
@@ -42,6 +55,12 @@ router.get('/', async (req: Request, res: Response): Promise<void> => {
       conditions.push(`is_featured = true`);
     }
 
+    if (createdBy && !Number.isNaN(Number(createdBy))) {
+      conditions.push(`created_by = $${paramIndex}`);
+      params.push(Number(createdBy));
+      paramIndex++;
+    }
+
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
     let orderByClause = 'ORDER BY id ASC';
@@ -51,6 +70,8 @@ router.get('/', async (req: Request, res: Response): Promise<void> => {
       orderByClause = 'ORDER BY price DESC';
     } else if (sort === 'name') {
       orderByClause = 'ORDER BY title ASC';
+    } else if (sort === 'newest') {
+      orderByClause = 'ORDER BY id DESC';
     }
 
     const sql = `SELECT * FROM events ${whereClause} ${orderByClause}`;
@@ -62,6 +83,21 @@ router.get('/', async (req: Request, res: Response): Promise<void> => {
     });
   } catch (err: any) {
     console.error('Error fetching events:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// GET /api/events/my-events (Authenticated organizer or admin)
+router.get('/my-events', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    const result = await query(
+      'SELECT * FROM events WHERE created_by = $1 ORDER BY id DESC',
+      [userId]
+    );
+    res.json({ count: result.rows.length, events: result.rows });
+  } catch (err: any) {
+    console.error('Error fetching organizer events:', err);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -83,25 +119,61 @@ router.get('/:id', async (req: Request, res: Response): Promise<void> => {
   }
 });
 
-// POST /api/events (Create event - works with auth or as public admin)
+// POST /api/events
 router.post('/', async (req: Request, res: Response): Promise<void> => {
   try {
-    const { title, category, event_date, location, price, is_featured, description, created_by } = req.body;
+    const {
+      title,
+      category,
+      event_date,
+      eventDate,
+      start_time,
+      startTime,
+      end_time,
+      endTime,
+      location,
+      price,
+      total_tickets,
+      totalTickets,
+      status,
+      is_featured,
+      description,
+      created_by
+    } = req.body;
 
-    if (!title || !event_date || !location) {
+    const finalDate = event_date || eventDate;
+    if (!title || !finalDate || !location) {
       res.status(400).json({ error: 'title, event_date, and location are required' });
       return;
     }
 
     const eventCategory = (category || 'general').toLowerCase();
     const numericPrice = Number(price) || 0;
+    const ticketCount = Number(total_tickets ?? totalTickets) || 100;
     const featuredFlag = Boolean(is_featured);
+    const ownerId = getOptionalUserId(req) ?? (created_by ? Number(created_by) : null);
 
     const insertResult = await query(
-      `INSERT INTO events (title, category, event_date, location, price, is_featured, description, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      `INSERT INTO events (
+         title, category, event_date, start_time, end_time,
+         location, price, total_tickets, status, is_featured, description, created_by
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        RETURNING *`,
-      [title, eventCategory, event_date, location, numericPrice, featuredFlag, description || '', created_by || null]
+      [
+        String(title).trim(),
+        eventCategory,
+        String(finalDate).trim(),
+        start_time ?? startTime ?? null,
+        end_time ?? endTime ?? null,
+        String(location).trim(),
+        numericPrice,
+        ticketCount,
+        status || 'Published',
+        featuredFlag,
+        description || '',
+        ownerId
+      ]
     );
 
     res.status(201).json({
@@ -114,11 +186,27 @@ router.post('/', async (req: Request, res: Response): Promise<void> => {
   }
 });
 
-// PUT /api/events/:id (Update event)
+// PUT /api/events/:id
 router.put('/:id', async (req: Request, res: Response): Promise<void> => {
   try {
     const { id } = req.params;
-    const { title, category, event_date, location, price, is_featured, description } = req.body;
+    const {
+      title,
+      category,
+      event_date,
+      eventDate,
+      start_time,
+      startTime,
+      end_time,
+      endTime,
+      location,
+      price,
+      total_tickets,
+      totalTickets,
+      status,
+      is_featured,
+      description
+    } = req.body;
 
     const eventCheck = await query('SELECT * FROM events WHERE id = $1', [id]);
     if (eventCheck.rows.length === 0) {
@@ -127,20 +215,38 @@ router.put('/:id', async (req: Request, res: Response): Promise<void> => {
     }
 
     const current = eventCheck.rows[0];
-    const updatedTitle = title !== undefined ? title : current.title;
-    const updatedCategory = category !== undefined ? category.toLowerCase() : current.category;
-    const updatedDate = event_date !== undefined ? event_date : current.event_date;
-    const updatedLocation = location !== undefined ? location : current.location;
+    const updatedTitle = title !== undefined ? String(title).trim() : current.title;
+    const updatedCategory = category !== undefined ? String(category).toLowerCase() : current.category;
+    const updatedDate = (event_date ?? eventDate) !== undefined ? (event_date ?? eventDate) : current.event_date;
+    const updatedStartTime = (start_time ?? startTime) !== undefined ? (start_time ?? startTime) : current.start_time;
+    const updatedEndTime = (end_time ?? endTime) !== undefined ? (end_time ?? endTime) : current.end_time;
+    const updatedLocation = location !== undefined ? String(location).trim() : current.location;
     const updatedPrice = price !== undefined ? Number(price) : current.price;
+    const updatedTotalTickets = (total_tickets ?? totalTickets) !== undefined ? Number(total_tickets ?? totalTickets) : current.total_tickets;
+    const updatedStatus = status !== undefined ? status : current.status;
     const updatedFeatured = is_featured !== undefined ? Boolean(is_featured) : current.is_featured;
     const updatedDescription = description !== undefined ? description : current.description;
 
     const updateResult = await query(
-      `UPDATE events 
-       SET title = $1, category = $2, event_date = $3, location = $4, price = $5, is_featured = $6, description = $7
-       WHERE id = $8
+      `UPDATE events
+       SET title = $1, category = $2, event_date = $3, start_time = $4, end_time = $5,
+           location = $6, price = $7, total_tickets = $8, status = $9, is_featured = $10, description = $11
+       WHERE id = $12
        RETURNING *`,
-      [updatedTitle, updatedCategory, updatedDate, updatedLocation, updatedPrice, updatedFeatured, updatedDescription, id]
+      [
+        updatedTitle,
+        updatedCategory,
+        updatedDate,
+        updatedStartTime,
+        updatedEndTime,
+        updatedLocation,
+        updatedPrice,
+        updatedTotalTickets,
+        updatedStatus,
+        updatedFeatured,
+        updatedDescription,
+        id
+      ]
     );
 
     res.json({
@@ -153,7 +259,7 @@ router.put('/:id', async (req: Request, res: Response): Promise<void> => {
   }
 });
 
-// DELETE /api/events/:id (Delete event)
+// DELETE /api/events/:id
 router.delete('/:id', async (req: Request, res: Response): Promise<void> => {
   try {
     const { id } = req.params;
@@ -174,7 +280,7 @@ router.delete('/:id', async (req: Request, res: Response): Promise<void> => {
   }
 });
 
-// POST /api/events/:id/register (Register for an event)
+// POST /api/events/:id/register
 router.post('/:id/register', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { id } = req.params;

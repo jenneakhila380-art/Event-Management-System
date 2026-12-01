@@ -48,5 +48,7 @@ export const loginWithGoogle = () => {
 export const clearAuthSession = () => {
   localStorage.removeItem('eventify_token');
   localStorage.removeItem('eventify_user');
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
   window.dispatchEvent(new Event('authChange'));
 };

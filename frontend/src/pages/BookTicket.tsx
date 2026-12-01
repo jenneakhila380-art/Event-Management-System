@@ -81,28 +81,16 @@ function BookTicket() {
         body: JSON.stringify(bookingPayload),
       });
 
-      if (response.ok) {
-        const data = await response.json();
-        confirmedBooking = {
-          bookingId: data.booking.id,
-          eventId: event.id,
-          eventTitle: event.title,
-          eventDate: event.event_date,
-          eventLocation: event.location,
-          ticketPrice,
-          quantity,
-          totalPrice,
-          attendeeName: name,
-          attendeeEmail: email,
-          attendeePhone: phone,
-          bookingDate: data.booking.created_at,
-        };
-      }
-    } catch {}
+      const data = await response.json();
 
-    if (!confirmedBooking) {
+      if (!response.ok) {
+        alert(data.error || 'Could not save booking. Please try again.');
+        setSubmitting(false);
+        return;
+      }
+
       confirmedBooking = {
-        bookingId: Date.now(),
+        bookingId: data.booking.id,
         eventId: event.id,
         eventTitle: event.title,
         eventDate: event.event_date,
@@ -113,13 +101,17 @@ function BookTicket() {
         attendeeName: name,
         attendeeEmail: email,
         attendeePhone: phone,
-        bookingDate: new Date().toISOString(),
+        paymentStatus: data.booking.paymentStatus || (totalPrice === 0 ? 'Completed' : 'Pending'),
+        paymentMethod: data.booking.paymentMethod || (totalPrice === 0 ? 'Free' : null),
+        transactionId: data.booking.transactionId || null,
+        bookingDate: data.booking.created_at,
       };
+    } catch (error) {
+      console.error('Booking failed:', error);
+      alert('Unable to connect to the server to complete booking.');
+      setSubmitting(false);
+      return;
     }
-
-    const existingBookings = JSON.parse(localStorage.getItem('myBookings') || '[]');
-    existingBookings.unshift(confirmedBooking);
-    localStorage.setItem('myBookings', JSON.stringify(existingBookings));
 
     setSubmitting(false);
 

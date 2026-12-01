@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import OrganizerSidebar from '../components/OrganizerSidebar';
+import { getAuthToken } from '../utils/auth';
 import '../styles/manage-my-events.css';
 
 interface EventItem {
@@ -20,36 +21,56 @@ interface EventItem {
 function ManageMyEvents() {
   const navigate = useNavigate();
   const [events, setEvents] = useState<EventItem[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    try {
-      const savedEvents = JSON.parse(
-        localStorage.getItem('organizerEvents') || '[]'
-      );
+    const fetchMyEvents = async () => {
+      setLoading(true);
+      try {
+        const token = getAuthToken();
+        const response = await fetch('http://localhost:5001/api/organizers/events', {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || 'Failed to load events');
+        }
+        setEvents(Array.isArray(data.events) ? data.events : []);
+      } catch (error) {
+        console.error('Error loading organizer events:', error);
+        setEvents([]);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-      setEvents(Array.isArray(savedEvents) ? savedEvents : []);
-    } catch (error) {
-      console.error('Error loading organizer events:', error);
-      setEvents([]);
-    }
+    fetchMyEvents();
   }, []);
 
-  const handleDelete = (id: number) => {
+  const handleDelete = async (id: number) => {
     const confirmDelete = window.confirm(
       'Are you sure you want to delete this event?'
     );
 
     if (!confirmDelete) return;
 
-    const updatedEvents = events.filter((event) => event.id !== id);
+    try {
+      const token = getAuthToken();
+      const response = await fetch(`http://localhost:5001/api/events/${id}`, {
+        method: 'DELETE',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
 
-    localStorage.setItem(
-      'organizerEvents',
-      JSON.stringify(updatedEvents)
-    );
+      if (!response.ok) {
+        alert('Could not delete event from server.');
+        return;
+      }
 
-    setEvents(updatedEvents);
-    alert('Event deleted successfully!');
+      setEvents((prev) => prev.filter((event) => event.id !== id));
+      alert('Event deleted successfully!');
+    } catch {
+      alert('Unable to reach server to delete event.');
+    }
   };
 
   const handleEdit = (event: EventItem) => {
@@ -78,7 +99,11 @@ function ManageMyEvents() {
           <h3>Total Events: {events.length}</h3>
         </div>
 
-        {events.length === 0 ? (
+        {loading ? (
+          <div className="no-my-events">
+            <p>Loading your events...</p>
+          </div>
+        ) : events.length === 0 ? (
           <div className="no-my-events">
             <h2>No Events Found</h2>
             <p>You haven't created any events yet.</p>

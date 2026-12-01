@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import AdminSidebar from '../components/AdminSidebar';
+import { getAuthToken } from '../utils/auth';
 import '../styles/admin.css';
 
 interface Booking {
@@ -33,8 +34,12 @@ const ManagePayments: React.FC = () => {
   useEffect(() => {
     const loadPayments = async () => {
       try {
+        const token = getAuthToken();
         const response = await fetch(
-          'http://localhost:5001/api/admin/payments'
+          'http://localhost:5001/api/admin/payments',
+          {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          }
         );
 
         if (!response.ok) {
@@ -44,47 +49,15 @@ const ManagePayments: React.FC = () => {
         const data = await response.json();
 
         if (Array.isArray(data.payments)) {
-          setPayments(removeDuplicates(data.payments));
+          setPayments(data.payments);
         } else {
-          loadLocalPayments();
+          setPayments([]);
         }
       } catch (error) {
         console.error('Error loading payments:', error);
-        loadLocalPayments();
+        setPayments([]);
       } finally {
         setLoading(false);
-      }
-    };
-
-    const removeDuplicates = (records: Booking[]) => {
-      return Array.from(
-        new Map(
-          records.map((payment, index) => [
-            payment.bookingId ??
-              payment.paymentId ??
-              payment.id ??
-              payment.transactionId ??
-              `record-${index}`,
-            payment
-          ])
-        ).values()
-      ).reverse();
-    };
-
-    const loadLocalPayments = () => {
-      try {
-        const savedBookings = JSON.parse(
-          localStorage.getItem('myBookings') || '[]'
-        );
-
-        setPayments(
-          removeDuplicates(
-            Array.isArray(savedBookings) ? savedBookings : []
-          )
-        );
-      } catch (error) {
-        console.error('Error reading local payments:', error);
-        setPayments([]);
       }
     };
 

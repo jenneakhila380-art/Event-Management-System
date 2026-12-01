@@ -1,6 +1,5 @@
 import { Router, Request, Response } from 'express';
 import { query } from '../db';
-import { authenticate, AuthRequest } from '../middleware/auth';
 
 const router = Router();
 
@@ -20,25 +19,60 @@ router.post('/', async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
+    let resolvedUserId: number | null = null;
+    if (user_id && !Number.isNaN(Number(user_id))) {
+      const userCheck = await query('SELECT id FROM users WHERE id = $1', [Number(user_id)]);
+      if (userCheck.rows.length > 0) {
+        resolvedUserId = userCheck.rows[0].id;
+      }
+    }
+
     const event = eventCheck.rows[0];
     const ticketQuantity = Number(quantity) || 1;
     const finalPrice = total_price !== undefined ? Number(total_price) : Number(event.price) * ticketQuantity;
+    const isFree = finalPrice === 0;
+    const paymentStatus = isFree ? 'Completed' : 'Pending';
+    const paymentMethod = isFree ? 'Free' : null;
+    const transactionId = isFree ? `FREE-${Date.now().toString().slice(-8)}` : null;
+
+    const paymentDate = isFree ? new Date() : null;
 
     const result = await query(
-      `INSERT INTO registrations (event_id, user_id, attendee_name, attendee_email, phone, quantity, total_price)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO registrations (
+         event_id, user_id, attendee_name, attendee_email, phone, quantity, total_price,
+         payment_status, payment_method, transaction_id, payment_date
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        RETURNING *`,
-      [event_id, user_id || null, attendee_name.trim(), attendee_email.trim().toLowerCase(), phone || null, ticketQuantity, finalPrice]
+      [
+        event_id,
+        resolvedUserId,
+        attendee_name.trim(),
+        attendee_email.trim().toLowerCase(),
+        phone || null,
+        ticketQuantity,
+        finalPrice,
+        paymentStatus,
+        paymentMethod,
+        transactionId,
+        paymentDate,
+      ]
     );
 
+    const row = result.rows[0];
+
     res.status(201).json({
-      message: 'Booking confirmed successfully',
+      message: 'Booking created successfully',
       booking: {
-        ...result.rows[0],
+        ...row,
         eventTitle: event.title,
         eventDate: event.event_date,
         eventLocation: event.location,
         ticketPrice: Number(event.price),
+        paymentStatus: row.payment_status,
+        paymentMethod: row.payment_method,
+        transactionId: row.transaction_id,
+        paymentDate: row.payment_date,
       }
     });
   } catch (err: any) {
@@ -47,7 +81,64 @@ router.post('/', async (req: Request, res: Response): Promise<void> => {
   }
 });
 
-// GET /api/registrations/my-bookings - Fetch bookings for user (via query email or auth token)
+// PATCH /api/registrations/:id/pay - Complete payment for booking
+router.patch('/:id/pay', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const { paymentMethod, transactionId } = req.body;
+
+    const method = String(paymentMethod || 'UPI').toUpperCase();
+    const txnId = String(transactionId || `TXN-${Date.now().toString().slice(-8)}`);
+    const paymentStatus = method === 'VENUE' ? 'Pending' : 'Completed';
+
+    const updateRes = await query(
+      `UPDATE registrations
+       SET payment_status = $1,
+           payment_method = $2,
+           transaction_id = $3,
+           payment_date = CURRENT_TIMESTAMP
+       WHERE id = $4
+       RETURNING *`,
+      [paymentStatus, method, txnId, id]
+    );
+
+    if (updateRes.rows.length === 0) {
+      res.status(404).json({ error: 'Booking not found' });
+      return;
+    }
+
+    const row = updateRes.rows[0];
+    const eventRes = await query('SELECT title, event_date, location, price FROM events WHERE id = $1', [row.event_id]);
+    const event = eventRes.rows[0];
+
+    res.json({
+      message: 'Payment recorded successfully',
+      booking: {
+        bookingId: row.id,
+        eventId: row.event_id,
+        eventTitle: event?.title || 'Event',
+        eventDate: event?.event_date || '',
+        eventLocation: event?.location || '',
+        ticketPrice: Number(event?.price || 0),
+        quantity: row.quantity,
+        totalPrice: Number(row.total_price),
+        attendeeName: row.attendee_name,
+        attendeeEmail: row.attendee_email,
+        attendeePhone: row.phone,
+        paymentStatus: row.payment_status,
+        paymentMethod: row.payment_method,
+        transactionId: row.transaction_id,
+        paymentDate: row.payment_date,
+        bookingDate: row.created_at,
+      }
+    });
+  } catch (err: any) {
+    console.error('Payment update error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// GET /api/registrations/my-bookings
 router.get('/my-bookings', async (req: Request, res: Response): Promise<void> => {
   try {
     const { email, userId } = req.query;
@@ -55,6 +146,10 @@ router.get('/my-bookings', async (req: Request, res: Response): Promise<void> =>
     let sql = `
       SELECT r.id as "bookingId", r.event_id as "eventId", r.attendee_name as "attendeeName",
              r.attendee_email as "attendeeEmail", r.phone, r.quantity, r.total_price as "totalPrice",
+             COALESCE(r.payment_status, 'Completed') as "paymentStatus",
+             COALESCE(r.payment_method, 'Standard') as "paymentMethod",
+             r.transaction_id as "transactionId",
+             r.payment_date as "paymentDate",
              r.created_at as "bookingDate",
              e.title as "eventTitle", e.event_date as "eventDate", e.location as "eventLocation",
              e.price as "ticketPrice", e.category
@@ -85,7 +180,7 @@ router.get('/my-bookings', async (req: Request, res: Response): Promise<void> =>
   }
 });
 
-// DELETE /api/registrations/:id - Cancel a booking
+// DELETE /api/registrations/:id
 router.delete('/:id', async (req: Request, res: Response): Promise<void> => {
   try {
     const { id } = req.params;

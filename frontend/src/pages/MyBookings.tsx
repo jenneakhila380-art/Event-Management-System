@@ -28,7 +28,6 @@ function MyBookings() {
 
   const fetchBookings = async () => {
     setLoading(true);
-    let apiBookings: Booking[] = [];
 
     try {
       const emailParam = currentUser?.email ? `?email=${encodeURIComponent(currentUser.email)}` : '';
@@ -37,7 +36,7 @@ function MyBookings() {
       if (response.ok) {
         const data = await response.json();
         if (data.bookings && Array.isArray(data.bookings)) {
-          apiBookings = data.bookings.map((b: any) => ({
+          const apiBookings: Booking[] = data.bookings.map((b: any) => ({
             bookingId: b.bookingId,
             eventId: b.eventId,
             eventTitle: b.eventTitle,
@@ -51,21 +50,18 @@ function MyBookings() {
             phone: b.phone,
             bookingDate: b.bookingDate,
           }));
+          setBookings(apiBookings);
+        } else {
+          setBookings([]);
         }
+      } else {
+        setBookings([]);
       }
-    } catch {}
-
-    const localBookings: Booking[] = JSON.parse(localStorage.getItem('myBookings') || '[]');
-    const combinedMap = new Map<number, Booking>();
-    apiBookings.forEach((b) => combinedMap.set(b.bookingId, b));
-    localBookings.forEach((b) => {
-      if (!combinedMap.has(b.bookingId)) {
-        combinedMap.set(b.bookingId, b);
-      }
-    });
-
-    setBookings(Array.from(combinedMap.values()));
-    setLoading(false);
+    } catch {
+      setBookings([]);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -76,16 +72,21 @@ function MyBookings() {
     if (!window.confirm('Are you sure you want to cancel this booking?')) return;
 
     try {
-      await fetch(`http://localhost:5001/api/registrations/${bookingId}`, {
+      const response = await fetch(`http://localhost:5001/api/registrations/${bookingId}`, {
         method: 'DELETE',
       });
-    } catch {}
+      if (!response.ok) {
+        alert('Could not cancel booking on the server.');
+        return;
+      }
 
-    const updated = bookings.filter((b) => b.bookingId !== bookingId);
-    setBookings(updated);
-    localStorage.setItem('myBookings', JSON.stringify(updated));
-    if (selectedTicket?.bookingId === bookingId) {
-      setSelectedTicket(null);
+      const updated = bookings.filter((b) => b.bookingId !== bookingId);
+      setBookings(updated);
+      if (selectedTicket?.bookingId === bookingId) {
+        setSelectedTicket(null);
+      }
+    } catch {
+      alert('Unable to reach server to cancel booking.');
     }
   };
 

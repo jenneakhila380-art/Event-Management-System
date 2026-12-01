@@ -12,21 +12,6 @@ const categories = [
   'Seminars'
 ];
 
-interface OrganizerApplication {
-  id: number;
-  name: string;
-  email: string;
-  phone: string;
-  organization: string;
-  organizationType: string;
-  website: string;
-  experience: string;
-  description: string;
-  eventCategories: string[];
-  status: string;
-  applicationDate: string;
-}
-
 const BecomeOrganizer: React.FC = () => {
   const navigate = useNavigate();
   const user = getAuthUser();
@@ -62,23 +47,10 @@ const BecomeOrganizer: React.FC = () => {
           const data = await res.json();
           if (data.application && data.application.status !== 'Rejected') {
             setApplicationStatus(data.application.status);
-            return;
           }
         }
-      } catch {
-        // Fallback to localStorage below
-      }
-
-      const applications: OrganizerApplication[] = JSON.parse(
-        localStorage.getItem('organizerApplications') || '[]'
-      );
-
-      const existing = applications.find(
-        app => app.email?.toLowerCase() === user.email.toLowerCase()
-      );
-
-      if (existing && existing.status !== 'Rejected') {
-        setApplicationStatus(existing.status);
+      } catch (err) {
+        console.error('Error checking organizer status:', err);
       }
     };
 
@@ -146,29 +118,6 @@ const BecomeOrganizer: React.FC = () => {
         alert(data.error || 'Unable to submit your application.');
         return;
       }
-
-      const savedApplication: OrganizerApplication = data.application || {
-        id: Date.now(),
-        ...payload,
-        status: 'Pending',
-        applicationDate: new Date().toISOString()
-      };
-
-      const applications: OrganizerApplication[] = JSON.parse(
-        localStorage.getItem('organizerApplications') || '[]'
-      );
-
-      const updatedApplications = [
-        ...applications.filter(
-          app => app.email?.toLowerCase() !== user.email.toLowerCase()
-        ),
-        savedApplication
-      ];
-
-      localStorage.setItem(
-        'organizerApplications',
-        JSON.stringify(updatedApplications)
-      );
 
       setApplicationStatus('Pending');
 

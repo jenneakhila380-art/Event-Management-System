@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { pool } from '../db';
+import { authenticate, AuthRequest } from '../middleware/auth';
 
 const router = Router();
 
@@ -147,6 +148,131 @@ router.get('/status', async (req: Request, res: Response): Promise<void> => {
     res.json({ application: formatApplication(result.rows[0]) });
   } catch (error) {
     console.error('Organizer status error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// GET /api/organizers/events - Logged-in organizer's events
+router.get('/events', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    const result = await pool.query(
+      `SELECT
+         id,
+         title,
+         category,
+         event_date AS "eventDate",
+         event_date,
+         start_time AS "startTime",
+         end_time AS "endTime",
+         location,
+         price,
+         COALESCE(total_tickets, 100) AS "totalTickets",
+         COALESCE(status, 'Published') AS status,
+         is_featured,
+         description,
+         created_by,
+         created_at
+       FROM events
+       WHERE created_by = $1
+       ORDER BY id DESC`,
+      [userId]
+    );
+    res.json({ events: result.rows });
+  } catch (error) {
+    console.error('Error fetching organizer events:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// GET /api/organizers/bookings - Bookings for logged-in organizer's events
+router.get('/bookings', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    const result = await pool.query(
+      `SELECT
+         r.id AS "bookingId",
+         r.event_id AS "eventId",
+         e.title AS "eventTitle",
+         r.attendee_name AS "attendeeName",
+         r.attendee_email AS "attendeeEmail",
+         r.phone,
+         r.quantity,
+         r.total_price AS "totalPrice",
+         e.price AS "ticketPrice",
+         COALESCE(r.payment_status, 'Completed') AS "paymentStatus",
+         COALESCE(r.payment_method, 'Standard') AS "paymentMethod",
+         r.transaction_id AS "transactionId",
+         r.payment_date AS "paymentDate",
+         r.created_at AS "bookingDate"
+       FROM registrations r
+       JOIN events e ON r.event_id = e.id
+       WHERE e.created_by = $1
+       ORDER BY r.created_at DESC`,
+      [userId]
+    );
+    res.json({ bookings: result.rows });
+  } catch (error) {
+    console.error('Error fetching organizer bookings:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// GET /api/organizers/dashboard - Combined events + bookings for organizer dashboard & reports
+router.get('/dashboard', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+
+    const eventsRes = await pool.query(
+      `SELECT
+         id,
+         title,
+         category,
+         event_date AS "eventDate",
+         event_date,
+         start_time AS "startTime",
+         end_time AS "endTime",
+         location,
+         price,
+         COALESCE(total_tickets, 100) AS "totalTickets",
+         COALESCE(status, 'Published') AS status,
+         description,
+         created_at
+       FROM events
+       WHERE created_by = $1
+       ORDER BY id DESC`,
+      [userId]
+    );
+
+    const bookingsRes = await pool.query(
+      `SELECT
+         r.id AS "bookingId",
+         r.event_id AS "eventId",
+         e.title AS "eventTitle",
+         r.attendee_name AS "attendeeName",
+         r.attendee_email AS "attendeeEmail",
+         r.phone,
+         r.quantity,
+         r.total_price AS "totalPrice",
+         e.price AS "ticketPrice",
+         COALESCE(r.payment_status, 'Completed') AS "paymentStatus",
+         COALESCE(r.payment_method, 'Standard') AS "paymentMethod",
+         r.transaction_id AS "transactionId",
+         r.payment_date AS "paymentDate",
+         r.created_at AS "bookingDate"
+       FROM registrations r
+       JOIN events e ON r.event_id = e.id
+       WHERE e.created_by = $1
+       ORDER BY r.created_at DESC`,
+      [userId]
+    );
+
+    res.json({
+      events: eventsRes.rows,
+      bookings: bookingsRes.rows,
+    });
+  } catch (error) {
+    console.error('Error loading organizer dashboard:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });

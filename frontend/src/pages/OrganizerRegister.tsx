@@ -35,31 +35,6 @@ const OrganizerRegister: React.FC = () => {
         return;
       }
 
-      const newOrganizer = data.application || {
-        id: Date.now(),
-        name,
-        email,
-        phone,
-        organization,
-        status: 'Pending'
-      };
-
-      const existingOrganizers = JSON.parse(
-        localStorage.getItem('organizerApplications') || '[]'
-      );
-
-      const updated = [
-        ...existingOrganizers.filter(
-          (app: any) => app.email?.toLowerCase() !== email.trim().toLowerCase()
-        ),
-        newOrganizer
-      ];
-
-      localStorage.setItem(
-        'organizerApplications',
-        JSON.stringify(updated)
-      );
-
       alert('Organizer application submitted successfully!');
       navigate('/login');
     } catch (err) {

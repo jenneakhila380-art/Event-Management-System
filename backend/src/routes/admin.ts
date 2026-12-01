@@ -18,7 +18,7 @@ router.get(
       const bookingsCountRes = await pool.query(`
         SELECT
           COUNT(*) AS count,
-          COALESCE(SUM(total_price), 0) AS total_revenue,
+          COALESCE(SUM(CASE WHEN COALESCE(payment_status, 'Completed') = 'Completed' THEN total_price ELSE 0 END), 0) AS total_revenue,
           COALESCE(SUM(quantity), 0) AS total_tickets
         FROM registrations
       `);
@@ -125,14 +125,16 @@ router.get(
       const paymentsRes = await pool.query(`
         SELECT
           r.id AS "paymentId",
+          r.id AS "bookingId",
           r.attendee_name,
           r.attendee_email,
           r.quantity,
           r.total_price,
-          r.created_at AS "date",
+          COALESCE(r.payment_date, r.created_at) AS "date",
           e.title AS "eventTitle",
-          'Completed' AS status,
-          'Credit / UPI' AS method
+          COALESCE(r.payment_status, 'Completed') AS status,
+          COALESCE(r.payment_method, 'Standard') AS method,
+          r.transaction_id AS "transactionId"
         FROM registrations r
         JOIN events e ON r.event_id = e.id
         ORDER BY r.created_at DESC

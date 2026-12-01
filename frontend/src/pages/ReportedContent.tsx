@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import AdminSidebar from '../components/AdminSidebar';
+import { getAuthToken } from '../utils/auth';
 import '../styles/admin.css';
 
 interface Report {
@@ -14,58 +15,90 @@ interface Report {
 
 const ReportedContent: React.FC = () => {
   const [reports, setReports] = useState<Report[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const fetchReports = async () => {
+    setLoading(true);
     try {
-      const savedReports = localStorage.getItem('reportedContent');
-
-      if (savedReports) {
-        const parsed = JSON.parse(savedReports);
-        setReports(Array.isArray(parsed) ? parsed : []);
-      }
+      const token = getAuthToken();
+      const response = await fetch('http://localhost:5001/api/reports', {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!response.ok) throw new Error('Unable to load reports');
+      const data = await response.json();
+      setReports(Array.isArray(data.reports) ? data.reports : []);
     } catch (error) {
       console.error('Error loading reports:', error);
       setReports([]);
+    } finally {
+      setLoading(false);
     }
+  };
+
+  useEffect(() => {
+    fetchReports();
   }, []);
 
-  const updateStatus = (
+  const updateStatus = async (
     reportId: string | number,
     newStatus: Report['status']
   ) => {
-    const updatedReports = reports.map((report) =>
-      report.reportId === reportId
-        ? { ...report, status: newStatus }
-        : report
-    );
+    try {
+      const token = getAuthToken();
+      const response = await fetch(`http://localhost:5001/api/reports/${reportId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ status: newStatus }),
+      });
 
-    setReports(updatedReports);
+      if (!response.ok) {
+        const data = await response.json();
+        alert(data.error || 'Could not update report status.');
+        return;
+      }
 
-    localStorage.setItem(
-      'reportedContent',
-      JSON.stringify(updatedReports)
-    );
+      setReports((prev) =>
+        prev.map((report) =>
+          report.reportId === reportId
+            ? { ...report, status: newStatus }
+            : report
+        )
+      );
 
-    alert(`Report marked as ${newStatus}!`);
+      alert(`Report marked as ${newStatus}!`);
+    } catch {
+      alert('Unable to reach server.');
+    }
   };
 
-  const deleteReport = (reportId: string | number) => {
+  const deleteReport = async (reportId: string | number) => {
     if (!window.confirm('Are you sure you want to delete this report?')) {
       return;
     }
 
-    const updatedReports = reports.filter(
-      (report) => report.reportId !== reportId
-    );
+    try {
+      const token = getAuthToken();
+      const response = await fetch(`http://localhost:5001/api/reports/${reportId}`, {
+        method: 'DELETE',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
 
-    setReports(updatedReports);
+      if (!response.ok) {
+        alert('Could not delete report.');
+        return;
+      }
 
-    localStorage.setItem(
-      'reportedContent',
-      JSON.stringify(updatedReports)
-    );
+      setReports((prev) =>
+        prev.filter((report) => report.reportId !== reportId)
+      );
 
-    alert('Report deleted successfully!');
+      alert('Report deleted successfully!');
+    } catch {
+      alert('Unable to reach server.');
+    }
   };
 
   const pendingReports = reports.filter(
@@ -117,7 +150,9 @@ const ReportedContent: React.FC = () => {
         <div className="report-list-card">
           <h2>All Reports</h2>
 
-          {reports.length === 0 ? (
+          {loading ? (
+            <p className="no-reports">Loading reports...</p>
+          ) : reports.length === 0 ? (
             <p className="no-reports">
               No reports available yet.
             </p>

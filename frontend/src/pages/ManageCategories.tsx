@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import AdminSidebar from '../components/AdminSidebar';
+import { getAuthToken } from '../utils/auth';
 import '../styles/admin.css';
 
 interface Category {
@@ -10,42 +11,32 @@ interface Category {
   count: number;
 }
 
-const defaultCategories: Category[] = [
-  { id: 1, name: 'Technology', description: 'Tech events and conferences', icon: 'terminal', count: 2 },
-  { id: 2, name: 'Music', description: 'Music shows and concerts', icon: 'graphic_eq', count: 1 },
-  { id: 3, name: 'Education', description: 'Workshops and learning events', icon: 'school', count: 1 },
-  { id: 4, name: 'Arts', description: 'Art and cultural events', icon: 'palette', count: 1 },
-  { id: 5, name: 'Business', description: 'Business and networking events', icon: 'trending_up', count: 1 }
-];
-
 const ManageCategories: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [icon, setIcon] = useState('category');
   const [editId, setEditId] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const fetchCategories = async () => {
+    setLoading(true);
     try {
-      const saved = localStorage.getItem('eventCategories');
-
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        setCategories(Array.isArray(parsed) ? parsed : defaultCategories);
-      } else {
-        setCategories(defaultCategories);
-        localStorage.setItem('eventCategories', JSON.stringify(defaultCategories));
-      }
+      const response = await fetch('http://localhost:5001/api/categories');
+      if (!response.ok) throw new Error('Failed to load categories');
+      const data = await response.json();
+      setCategories(Array.isArray(data.categories) ? data.categories : []);
     } catch (error) {
       console.error('Error loading categories:', error);
-      setCategories(defaultCategories);
+      setCategories([]);
+    } finally {
+      setLoading(false);
     }
-  }, []);
-
-  const saveCategories = (updated: Category[]) => {
-    setCategories(updated);
-    localStorage.setItem('eventCategories', JSON.stringify(updated));
   };
+
+  useEffect(() => {
+    fetchCategories();
+  }, []);
 
   const resetForm = () => {
     setName('');
@@ -54,7 +45,7 @@ const ManageCategories: React.FC = () => {
     setEditId(null);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!name.trim()) {
@@ -62,45 +53,55 @@ const ManageCategories: React.FC = () => {
       return;
     }
 
-    const duplicate = categories.some(
-      (category) =>
-        category.name.toLowerCase() === name.trim().toLowerCase() &&
-        category.id !== editId
-    );
+    const token = getAuthToken();
 
-    if (duplicate) {
-      alert('This category already exists.');
-      return;
+    try {
+      if (editId !== null) {
+        const response = await fetch(`http://localhost:5001/api/categories/${editId}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({
+            name: name.trim(),
+            description: description.trim(),
+            icon: icon.trim() || 'category',
+          }),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          alert(data.error || 'Unable to update category.');
+          return;
+        }
+        setCategories((prev) =>
+          prev.map((c) => (c.id === editId ? data.category : c))
+        );
+      } else {
+        const response = await fetch('http://localhost:5001/api/categories', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({
+            name: name.trim(),
+            description: description.trim(),
+            icon: icon.trim() || 'category',
+          }),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          alert(data.error || 'Unable to add category.');
+          return;
+        }
+        setCategories((prev) => [...prev, data.category]);
+      }
+
+      resetForm();
+    } catch {
+      alert('Unable to reach server. Make sure you are signed in as Admin.');
     }
-
-    if (editId !== null) {
-      const updated = categories.map((category) =>
-        category.id === editId
-          ? {
-              ...category,
-              name: name.trim(),
-              description: description.trim(),
-              icon: icon.trim() || 'category'
-            }
-          : category
-      );
-
-      saveCategories(updated);
-    } else {
-      const newCategory: Category = {
-        id: categories.length > 0
-          ? Math.max(...categories.map((category) => category.id)) + 1
-          : 1,
-        name: name.trim(),
-        description: description.trim(),
-        icon: icon.trim() || 'category',
-        count: 0
-      };
-
-      saveCategories([...categories, newCategory]);
-    }
-
-    resetForm();
   };
 
   const handleEdit = (category: Category) => {
@@ -110,15 +111,27 @@ const ManageCategories: React.FC = () => {
     setEditId(category.id);
   };
 
-  const handleDelete = (id: number) => {
+  const handleDelete = async (id: number) => {
     const confirmed = window.confirm('Are you sure you want to delete this category?');
     if (!confirmed) return;
 
-    const updated = categories.filter((category) => category.id !== id);
-    saveCategories(updated);
+    try {
+      const token = getAuthToken();
+      const response = await fetch(`http://localhost:5001/api/categories/${id}`, {
+        method: 'DELETE',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
 
-    if (editId === id) {
-      resetForm();
+      if (!response.ok) {
+        const data = await response.json();
+        alert(data.error || 'Unable to delete category.');
+        return;
+      }
+
+      setCategories((prev) => prev.filter((c) => c.id !== id));
+      if (editId === id) resetForm();
+    } catch {
+      alert('Unable to reach server.');
     }
   };
 
@@ -178,60 +191,64 @@ const ManageCategories: React.FC = () => {
         <div className="category-list-card">
           <h2>All Categories</h2>
 
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-            gap: '16px',
-            marginTop: '20px'
-          }}>
-            {categories.map((category) => (
-              <div
-                key={category.id}
-                style={{
-                  background: '#111629',
-                  padding: '20px',
-                  borderRadius: '12px',
-                  border: '1px solid rgba(255,255,255,0.06)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between'
-                }}
-              >
-                <div>
-                  <span className="material-symbols-outlined" style={{ fontSize: '28px', color: '#c084fc' }}>
-                    {category.icon || 'category'}
-                  </span>
-                  <h3 style={{ marginTop: '8px', fontSize: '16px', color: '#f8fafc' }}>
-                    {category.name}
-                  </h3>
-                  <p style={{ color: '#9ca3af', fontSize: '13px', marginTop: '4px' }}>
-                    {category.description || 'No description'}
-                  </p>
-                  <p style={{ color: '#9ca3af', fontSize: '12px', marginTop: '8px' }}>
-                    {category.count} Active Events
-                  </p>
-                </div>
+          {loading ? (
+            <p style={{ color: '#9ca3af', marginTop: '12px' }}>Loading categories...</p>
+          ) : (
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+              gap: '16px',
+              marginTop: '20px'
+            }}>
+              {categories.map((category) => (
+                <div
+                  key={category.id}
+                  style={{
+                    background: '#111629',
+                    padding: '20px',
+                    borderRadius: '12px',
+                    border: '1px solid rgba(255,255,255,0.06)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between'
+                  }}
+                >
+                  <div>
+                    <span className="material-symbols-outlined" style={{ fontSize: '28px', color: '#c084fc' }}>
+                      {category.icon || 'category'}
+                    </span>
+                    <h3 style={{ marginTop: '8px', fontSize: '16px', color: '#f8fafc' }}>
+                      {category.name}
+                    </h3>
+                    <p style={{ color: '#9ca3af', fontSize: '13px', marginTop: '4px' }}>
+                      {category.description || 'No description'}
+                    </p>
+                    <p style={{ color: '#9ca3af', fontSize: '12px', marginTop: '8px' }}>
+                      {category.count} Active Events
+                    </p>
+                  </div>
 
-                <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
-                  <button
-                    className="category-edit-btn"
-                    onClick={() => handleEdit(category)}
-                    style={{ flex: 1, padding: '8px', borderRadius: '6px', cursor: 'pointer' }}
-                  >
-                    Edit
-                  </button>
+                  <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
+                    <button
+                      className="category-edit-btn"
+                      onClick={() => handleEdit(category)}
+                      style={{ flex: 1, padding: '8px', borderRadius: '6px', cursor: 'pointer' }}
+                    >
+                      Edit
+                    </button>
 
-                  <button
-                    className="category-delete-btn"
-                    onClick={() => handleDelete(category.id)}
-                    style={{ flex: 1, padding: '8px', borderRadius: '6px', cursor: 'pointer' }}
-                  >
-                    Delete
-                  </button>
+                    <button
+                      className="category-delete-btn"
+                      onClick={() => handleDelete(category.id)}
+                      style={{ flex: 1, padding: '8px', borderRadius: '6px', cursor: 'pointer' }}
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </main>
     </div>

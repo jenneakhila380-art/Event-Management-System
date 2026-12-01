@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import OrganizerSidebar from '../components/OrganizerSidebar';
+import { getAuthToken } from '../utils/auth';
 import '../styles/organizer-reports.css';
 
 interface OrganizerEvent {
@@ -15,6 +16,7 @@ interface Booking {
   eventId?: number;
   eventTitle?: string;
   quantity?: number;
+  totalPrice?: number;
   totalAmount?: number;
   paymentStatus?: string;
 }
@@ -24,31 +26,34 @@ function OrganizerReports() {
   const [bookings, setBookings] = useState<Booking[]>([]);
 
   useEffect(() => {
-    const savedEvents = JSON.parse(
-      localStorage.getItem('organizerEvents') || '[]'
-    );
+    const fetchReports = async () => {
+      try {
+        const token = getAuthToken();
+        const response = await fetch('http://localhost:5001/api/organizers/dashboard', {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (!response.ok) {
+          throw new Error('Failed to load organizer reports');
+        }
+        const data = await response.json();
+        setEvents(Array.isArray(data.events) ? data.events : []);
+        setBookings(Array.isArray(data.bookings) ? data.bookings : []);
+      } catch (err) {
+        console.error('Error loading organizer reports:', err);
+        setEvents([]);
+        setBookings([]);
+      }
+    };
 
-    const allBookings = JSON.parse(
-      localStorage.getItem('myBookings') || '[]'
-    );
-
-    const eventIds = savedEvents.map(
-      (event: OrganizerEvent) => event.id
-    );
-
-    const filteredBookings = allBookings.filter(
-      (booking: Booking) =>
-        eventIds.includes(Number(booking.eventId))
-    );
-
-    setEvents(savedEvents);
-    setBookings(filteredBookings);
+    fetchReports();
   }, []);
 
-  const successfulBookings = bookings.filter(
-    booking =>
-      booking.paymentStatus?.toLowerCase() === 'successful'
-  );
+  const isPaid = (booking: Booking) => {
+    const s = (booking.paymentStatus || '').toLowerCase();
+    return s === 'completed' || s === 'successful' || s === 'paid';
+  };
+
+  const successfulBookings = bookings.filter(isPaid);
 
   const totalTicketsSold = bookings.reduce(
     (total, booking) => total + Number(booking.quantity || 1),
@@ -57,7 +62,7 @@ function OrganizerReports() {
 
   const totalRevenue = successfulBookings.reduce(
     (total, booking) =>
-      total + Number(booking.totalAmount || 0),
+      total + Number(booking.totalPrice ?? booking.totalAmount ?? 0),
     0
   );
 
@@ -123,11 +128,7 @@ function OrganizerReports() {
                     );
 
                     const eventSuccessfulBookings =
-                      eventBookings.filter(
-                        booking =>
-                          booking.paymentStatus?.toLowerCase() ===
-                          'successful'
-                      );
+                      eventBookings.filter(isPaid);
 
                     const tickets = eventBookings.reduce(
                       (total, booking) =>
@@ -138,7 +139,7 @@ function OrganizerReports() {
                     const revenue =
                       eventSuccessfulBookings.reduce(
                         (total, booking) =>
-                          total + Number(booking.totalAmount || 0),
+                          total + Number(booking.totalPrice ?? booking.totalAmount ?? 0),
                         0
                       );
 

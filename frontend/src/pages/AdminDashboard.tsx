@@ -5,15 +5,6 @@ import { getAuthToken } from '../utils/auth';
 import '../styles/admin.css';
 import '../styles/dashboard.css';
 
-interface Booking {
-  bookingId?: string | number;
-  totalPrice?: number;
-  ticketPrice?: number;
-  quantity?: number;
-  paymentStatus?: string;
-  status?: string;
-}
-
 interface RecentBooking {
   id: number;
   attendee_name: string;
@@ -210,61 +201,6 @@ function AdminDashboard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const loadLocalData = () => {
-      try {
-        const events = JSON.parse(
-          localStorage.getItem('adminEvents') || '[]'
-        );
-
-        const bookings: Booking[] = JSON.parse(
-          localStorage.getItem('myBookings') || '[]'
-        );
-
-        setTotalEvents(Array.isArray(events) ? events.length : 0);
-
-        const safeBookings = Array.isArray(bookings) ? bookings : [];
-
-        const uniqueBookings = Array.from(
-          new Map(
-            safeBookings.map((booking, index) => [
-              booking.bookingId ?? `booking-${index}`,
-              booking
-            ])
-          ).values()
-        );
-
-        setTotalBookings(uniqueBookings.length);
-
-        const successfulBookings = uniqueBookings.filter((booking) => {
-          const status = (
-            booking.paymentStatus || booking.status || ''
-          ).toLowerCase();
-
-          return (
-            status.includes('success') ||
-            status.includes('paid') ||
-            status.includes('complete')
-          );
-        });
-
-        const revenue = successfulBookings.reduce((sum, booking) => {
-          const amount = Number(
-            booking.totalPrice ??
-            (
-              Number(booking.ticketPrice || 0) *
-              Number(booking.quantity || 1)
-            )
-          );
-
-          return sum + amount;
-        }, 0);
-
-        setTotalRevenue(revenue);
-      } catch (error) {
-        console.error('Error loading local dashboard data:', error);
-      }
-    };
-
     const loadDashboard = async () => {
       try {
         const token = getAuthToken();
@@ -301,9 +237,11 @@ function AdminDashboard() {
             : []
         );
       } catch (error) {
-        console.error('Using local dashboard data:', error);
-        loadLocalData();
-        setTotalUsers(2);
+        console.error('Error loading admin dashboard:', error);
+        setTotalEvents(0);
+        setTotalBookings(0);
+        setTotalRevenue(0);
+        setTotalUsers(0);
         setRecentBookings([]);
         setAnalytics([]);
       } finally {

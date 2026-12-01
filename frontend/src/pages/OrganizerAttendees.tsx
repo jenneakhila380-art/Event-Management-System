@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import OrganizerSidebar from '../components/OrganizerSidebar';
+import { getAuthToken } from '../utils/auth';
 import '../styles/organizer-attendees.css';
 
 interface Booking {
@@ -10,6 +11,7 @@ interface Booking {
   name?: string;
   userName?: string;
   attendeeName?: string;
+  attendeeEmail?: string;
   email?: string;
   userEmail?: string;
   paymentStatus?: string;
@@ -22,24 +24,24 @@ function OrganizerAttendees() {
   const [attendees, setAttendees] = useState<Booking[]>([]);
 
   useEffect(() => {
-    const bookings = JSON.parse(
-      localStorage.getItem('myBookings') || '[]'
-    );
+    const fetchAttendees = async () => {
+      try {
+        const token = getAuthToken();
+        const response = await fetch('http://localhost:5001/api/organizers/bookings', {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (!response.ok) {
+          throw new Error('Failed to load attendees');
+        }
+        const data = await response.json();
+        setAttendees(Array.isArray(data.bookings) ? data.bookings : []);
+      } catch (err) {
+        console.error('Error loading organizer attendees:', err);
+        setAttendees([]);
+      }
+    };
 
-    const organizerEvents = JSON.parse(
-      localStorage.getItem('organizerEvents') || '[]'
-    );
-
-    const organizerEventIds = organizerEvents.map(
-      (event: { id: number }) => event.id
-    );
-
-    const filteredAttendees = bookings.filter(
-      (booking: Booking) =>
-        organizerEventIds.includes(Number(booking.eventId))
-    );
-
-    setAttendees(filteredAttendees);
+    fetchAttendees();
   }, []);
 
   return (
@@ -89,7 +91,8 @@ function OrganizerAttendees() {
                       </td>
 
                       <td>
-                        {attendee.userEmail ||
+                        {attendee.attendeeEmail ||
+                          attendee.userEmail ||
                           attendee.email ||
                           'Not available'}
                       </td>

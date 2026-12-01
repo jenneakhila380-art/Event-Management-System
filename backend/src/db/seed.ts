@@ -19,13 +19,22 @@ export async function initDb() {
       title VARCHAR(255) NOT NULL,
       category VARCHAR(50) NOT NULL,
       event_date VARCHAR(50) NOT NULL,
+      start_time VARCHAR(50),
+      end_time VARCHAR(50),
       location VARCHAR(150) NOT NULL,
       price NUMERIC(10, 2) NOT NULL DEFAULT 0.00,
+      total_tickets INTEGER DEFAULT 100,
+      status VARCHAR(30) DEFAULT 'Published',
       is_featured BOOLEAN DEFAULT false,
       description TEXT,
       created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
       created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     );
+
+    ALTER TABLE events ADD COLUMN IF NOT EXISTS start_time VARCHAR(50);
+    ALTER TABLE events ADD COLUMN IF NOT EXISTS end_time VARCHAR(50);
+    ALTER TABLE events ADD COLUMN IF NOT EXISTS total_tickets INTEGER DEFAULT 100;
+    ALTER TABLE events ADD COLUMN IF NOT EXISTS status VARCHAR(30) DEFAULT 'Published';
 
     CREATE TABLE IF NOT EXISTS registrations (
       id SERIAL PRIMARY KEY,
@@ -36,12 +45,40 @@ export async function initDb() {
       phone VARCHAR(50),
       quantity INTEGER DEFAULT 1,
       total_price NUMERIC(10, 2) DEFAULT 0.00,
+      payment_status VARCHAR(30) DEFAULT 'Completed',
+      payment_method VARCHAR(50) DEFAULT 'Free',
+      transaction_id VARCHAR(100),
+      payment_date TIMESTAMP WITH TIME ZONE,
       created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     );
 
     ALTER TABLE registrations ADD COLUMN IF NOT EXISTS phone VARCHAR(50);
     ALTER TABLE registrations ADD COLUMN IF NOT EXISTS quantity INTEGER DEFAULT 1;
     ALTER TABLE registrations ADD COLUMN IF NOT EXISTS total_price NUMERIC(10, 2) DEFAULT 0.00;
+    ALTER TABLE registrations ADD COLUMN IF NOT EXISTS payment_status VARCHAR(30) DEFAULT 'Completed';
+    ALTER TABLE registrations ADD COLUMN IF NOT EXISTS payment_method VARCHAR(50) DEFAULT 'Free';
+    ALTER TABLE registrations ADD COLUMN IF NOT EXISTS transaction_id VARCHAR(100);
+    ALTER TABLE registrations ADD COLUMN IF NOT EXISTS payment_date TIMESTAMP WITH TIME ZONE;
+
+    CREATE TABLE IF NOT EXISTS categories (
+      id SERIAL PRIMARY KEY,
+      name VARCHAR(100) UNIQUE NOT NULL,
+      description TEXT DEFAULT '',
+      icon VARCHAR(100) DEFAULT 'category',
+      created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS reports (
+      id SERIAL PRIMARY KEY,
+      event_id INTEGER REFERENCES events(id) ON DELETE SET NULL,
+      content_title VARCHAR(255) NOT NULL,
+      content_type VARCHAR(50) DEFAULT 'Event',
+      reported_by VARCHAR(150) NOT NULL,
+      reason TEXT NOT NULL,
+      status VARCHAR(30) NOT NULL DEFAULT 'Pending',
+      created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    );
 
     CREATE TABLE IF NOT EXISTS organizer_applications (
       id SERIAL PRIMARY KEY,
@@ -61,6 +98,15 @@ export async function initDb() {
     );
 
     UPDATE users SET role = 'admin' WHERE email = 'admin@eventify.com' AND role != 'admin';
+
+    INSERT INTO categories (name, description, icon)
+    VALUES
+      ('Technology', 'Tech events and conferences', 'terminal'),
+      ('Music', 'Music shows and concerts', 'graphic_eq'),
+      ('Education', 'Workshops and learning events', 'school'),
+      ('Arts', 'Art and cultural events', 'palette'),
+      ('Business', 'Business and networking events', 'trending_up')
+    ON CONFLICT (name) DO NOTHING;
   `);
 
   console.log('Tables verified.');

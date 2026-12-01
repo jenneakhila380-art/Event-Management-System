@@ -41,16 +41,10 @@ function AddEvent() {
         throw new Error(data.error || 'Failed to add event');
       }
 
-      alert('Event added successfully to PostgreSQL database!');
+      alert('Event added successfully!');
       navigate('/admin/manage-events');
     } catch (err: any) {
-      // Fallback: save to localStorage if offline
-      const existingEvents = JSON.parse(localStorage.getItem('adminEvents') || '[]');
-      existingEvents.push({ id: Date.now(), ...newEvent });
-      localStorage.setItem('adminEvents', JSON.stringify(existingEvents));
-
-      alert('Event saved locally! (Backend offline fallback)');
-      navigate('/admin/manage-events');
+      setErrorMsg(err?.message || 'Unable to connect to the server. Event was not added.');
     } finally {
       setLoading(false);
     }

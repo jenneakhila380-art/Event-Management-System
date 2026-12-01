@@ -30,33 +30,38 @@ function Payment() {
     );
   }
 
-  const handlePayment = (e: React.FormEvent) => {
+  const handlePayment = async (e: React.FormEvent) => {
     e.preventDefault();
     setProcessing(true);
 
-    setTimeout(() => {
-      const existingBookings = JSON.parse(localStorage.getItem('myBookings') || '[]');
+    try {
       const transactionId = `TXN-${Date.now().toString().slice(-8)}`;
+      const response = await fetch(
+        `http://localhost:5001/api/registrations/${booking.bookingId}/pay`,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            paymentMethod: paymentMethod.toUpperCase(),
+            transactionId,
+          }),
+        }
+      );
 
-      const paidBooking = {
-        ...booking,
-        paymentStatus: 'Completed',
-        paymentMethod: paymentMethod.toUpperCase(),
-        transactionId,
-        paymentDate: new Date().toISOString(),
-      };
+      const data = await response.json();
 
-      // Update in localStorage
-      const filtered = existingBookings.filter((b: any) => b.bookingId !== booking.bookingId);
-      filtered.unshift(paidBooking);
-      localStorage.setItem('myBookings', JSON.stringify(filtered));
-
-      setProcessing(false);
+      if (!response.ok) {
+        throw new Error(data.error || 'Payment failed');
+      }
 
       navigate('/booking-confirmation', {
-        state: { booking: paidBooking },
+        state: { booking: data.booking },
       });
-    }, 900);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Unable to process payment. Please try again.');
+    } finally {
+      setProcessing(false);
+    }
   };
 
   return (

@@ -38,17 +38,9 @@ const ManageOrganizers: React.FC = () => {
 
       const apiList: Organizer[] = Array.isArray(data.organizers) ? data.organizers : [];
       setOrganizers(apiList);
-      localStorage.setItem('organizerApplications', JSON.stringify(apiList));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch organizer requests');
-      try {
-        const savedOrganizers = JSON.parse(
-          localStorage.getItem('organizerApplications') || '[]'
-        );
-        setOrganizers(Array.isArray(savedOrganizers) ? savedOrganizers : []);
-      } catch {
-        setOrganizers([]);
-      }
+      setOrganizers([]);
     } finally {
       setLoading(false);
     }
@@ -80,11 +72,6 @@ const ManageOrganizers: React.FC = () => {
         organizer.id === id
           ? { ...organizer, status: data.organizer?.status || status }
           : organizer
-      );
-
-      localStorage.setItem(
-        'organizerApplications',
-        JSON.stringify(updatedOrganizers)
       );
 
       setOrganizers(updatedOrganizers);
