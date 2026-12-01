@@ -72,51 +72,55 @@ window.addEventListener('auth-changed', handleAuthChange);
             Organizer Dashboard
           </Link>
         )}
+        <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
+          <Link
+           to="/"
+           className={`transition-colors ${isActive('/') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
+            >
+           Home
+          </Link>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
-            <Link
-              to="/"
-              className={`transition-colors ${isActive('/') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
-            >
-              Home
-            </Link>
-            <Link
-              to="/events"
-              className={`transition-colors ${isActive('/events') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
-            >
-              Explore Events
-            </Link>
-            <a
-              href="/#categories"
-              className="text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface transition-colors"
-            >
-              Categories
-            </a>
-            {user && (
-              <Link
-                to="/my-bookings"
-                className={`transition-colors ${isActive('/my-bookings') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
-              >
-                My Bookings
-              </Link>
-            )}
-            {user && (user.role === 'organizer' || isApprovedOrganizer) && (
-              <Link
-                to="/organizer/dashboard"
-                className={`transition-colors ${isActive('/organizer/dashboard') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
-              >
-                Organizer
-              </Link>
-            )}
-            {user?.role === 'organizer' && (
-              <Link
-                to="/admin"
-                className={`transition-colors ${isActive('/admin') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
-              >
-                Admin
-              </Link>
-            )}
-          </nav>
+           <Link
+           to="/events"
+           className={`transition-colors ${isActive('/events') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
+          >
+          Explore Events
+          </Link>
+
+          <a
+          href="/#categories"
+          className="text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface transition-colors"
+         >
+         Categories
+        </a>
+
+        {user && (
+        <Link
+        to="/my-bookings"
+        className={`transition-colors ${isActive('/my-bookings') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
+        >
+         My Bookings
+         </Link>
+   )}
+
+         {user && isApprovedOrganizer && (
+         <Link
+         to="/organizer/dashboard"
+         className="transition-colors text-gray-600 dark:text-on-surface-variant hover:text-purple-600 dark:hover:text-primary"
+          >
+        Organizer
+        </Link>
+         )}
+
+        {location.pathname === '/' && (
+        <Link
+        to="/admin-login"
+        className="transition-colors text-gray-600 dark:text-on-surface-variant hover:text-purple-600 dark:hover:text-primary"
+        >
+        Admin
+        </Link>
+  )}
+</nav>
         </div>
         
 
@@ -197,6 +201,15 @@ window.addEventListener('auth-changed', handleAuthChange);
           {user?.role === 'organizer' && (
             <Link to="/admin" onClick={closeMenu} className="block text-sm py-1.5 text-purple-600 dark:text-primary">Admin Dashboard</Link>
           )}
+          {location.pathname === '/' && (
+  <Link
+    to="/admin-login"
+    onClick={closeMenu}
+    className="block text-sm py-1.5 text-purple-600 dark:text-primary"
+  >
+    Admin
+  </Link>
+)}
         </div>
       )}
     </header>

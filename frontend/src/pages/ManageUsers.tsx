@@ -20,7 +20,7 @@ const ManageUsers: React.FC = () => {
   useEffect(() => {
     const fetchUsers = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = localStorage.getItem('eventify_token');
 
         const response = await fetch(
           'http://localhost:5001/api/admin/users',

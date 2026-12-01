@@ -42,13 +42,42 @@ router.get(
         LIMIT 10
       `);
 
+      // Booking and revenue analytics for the last 7 days
+      const analyticsRes = await pool.query(`
+        SELECT
+          dates.day::date AS date,
+          TO_CHAR(dates.day, 'Dy') AS label,
+          COUNT(r.id)::int AS bookings,
+          COALESCE(SUM(r.total_price), 0)::numeric AS revenue
+        FROM generate_series(
+          CURRENT_DATE - INTERVAL '6 days',
+          CURRENT_DATE,
+          INTERVAL '1 day'
+        ) AS dates(day)
+        LEFT JOIN registrations r
+          ON DATE(r.created_at) = dates.day::date
+        GROUP BY dates.day
+        ORDER BY dates.day ASC
+      `);
+
       res.json({
         totalEvents: parseInt(eventsCountRes.rows[0].count, 10),
         totalBookings: parseInt(bookingsCountRes.rows[0].count, 10),
-        totalTicketsSold: parseInt(bookingsCountRes.rows[0].total_tickets, 10),
-        totalRevenue: parseFloat(bookingsCountRes.rows[0].total_revenue),
+        totalTicketsSold: parseInt(
+          bookingsCountRes.rows[0].total_tickets,
+          10
+        ),
+        totalRevenue: parseFloat(
+          bookingsCountRes.rows[0].total_revenue
+        ),
         totalUsers: parseInt(usersCountRes.rows[0].count, 10),
-        recentBookings: recentBookingsRes.rows
+        recentBookings: recentBookingsRes.rows,
+        analytics: analyticsRes.rows.map((item) => ({
+          date: item.date,
+          label: item.label.trim(),
+          bookings: Number(item.bookings),
+          revenue: Number(item.revenue)
+        }))
       });
     } catch (error) {
       console.error('Admin stats error:', error);
@@ -112,6 +141,7 @@ router.get(
       res.json({
         payments: paymentsRes.rows
       });
+
     } catch (error) {
       console.error('Admin payments error:', error);
       res.status(500).json({

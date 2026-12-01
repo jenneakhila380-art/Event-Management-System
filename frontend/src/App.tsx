@@ -14,6 +14,7 @@ import MyBookings from './pages/MyBookings';
 import BookingConfirmation from './pages/BookingConfirmation';
 import Payment from './pages/Payment';
 
+import AdminLogin from './pages/AdminLogin';
 import AdminDashboard from './pages/AdminDashboard';
 import AddEvent from './pages/AddEvent';
 import ManageUsers from './pages/ManageUsers';
@@ -135,6 +136,8 @@ export const App: React.FC = () => {
             path="/organizer/reports"
             element={<OrganizerReports />}
           />
+          <Route path="/admin-login"
+          element={<AdminLogin />} />
         </Routes>
       </main>
 

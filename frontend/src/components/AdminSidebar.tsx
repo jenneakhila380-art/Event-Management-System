@@ -6,60 +6,88 @@ function AdminSidebar() {
 
   return (
     <aside className="admin-sidebar">
+
+      {/* Logo */}
       <div className="sidebar-logo">
-        <h2>EVENTIFY</h2>
-        <p>Admin Control Center</p>
+        <div className="sidebar-brand">
+          <div className="sidebar-brand-icon">E</div>
+          <h2>EVENTIFY<span>.</span></h2>
+        </div>
+        <p>ADMIN CONTROL CENTER</p>
       </div>
 
+      {/* Navigation */}
+      <div className="sidebar-label">MAIN MENU</div>
+
       <nav className="sidebar-menu">
+
         <NavLink to="/admin" end>
-          <span className="material-symbols-outlined text-[19px]">dashboard</span>
+          <span className="material-symbols-outlined sidebar-icon">dashboard</span>
           <span>Dashboard</span>
         </NavLink>
 
         <NavLink to="/admin/add-event">
-          <span className="material-symbols-outlined text-[19px]">add_circle</span>
+          <span className="material-symbols-outlined sidebar-icon">add_circle</span>
           <span>Add New Event</span>
         </NavLink>
 
+        <div className="sidebar-label sidebar-management-label">
+          MANAGEMENT
+        </div>
+
         <NavLink to="/admin/users">
-          <span className="material-symbols-outlined text-[19px]">group</span>
+          <span className="material-symbols-outlined sidebar-icon">group</span>
           <span>Manage Users</span>
         </NavLink>
 
         <NavLink to="/admin/events">
-          <span className="material-symbols-outlined text-[19px]">event</span>
+          <span className="material-symbols-outlined sidebar-icon">event</span>
           <span>Manage Events</span>
         </NavLink>
 
         <NavLink to="/admin/organizers">
-          <span className="material-symbols-outlined text-[19px]">badge</span>
+          <span className="material-symbols-outlined sidebar-icon">badge</span>
           <span>Manage Organizers</span>
         </NavLink>
 
         <NavLink to="/admin/categories">
-          <span className="material-symbols-outlined text-[19px]">category</span>
+          <span className="material-symbols-outlined sidebar-icon">category</span>
           <span>Categories</span>
         </NavLink>
 
         <NavLink to="/admin/payments">
-          <span className="material-symbols-outlined text-[19px]">payments</span>
+          <span className="material-symbols-outlined sidebar-icon">payments</span>
           <span>Payments</span>
         </NavLink>
 
         <NavLink to="/admin/reports">
-          <span className="material-symbols-outlined text-[19px]">flag</span>
+          <span className="material-symbols-outlined sidebar-icon">flag</span>
           <span>Reported Content</span>
         </NavLink>
+
       </nav>
 
-      <button
-        className="sidebar-logout flex items-center justify-center gap-2"
-        onClick={() => navigate('/')}
-      >
-        <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-        <span>Back to Website</span>
-      </button>
+      {/* Bottom Section */}
+      <div className="sidebar-bottom">
+        <div className="sidebar-admin-info">
+          <div className="sidebar-admin-avatar">A</div>
+          <div>
+            <strong>Administrator</strong>
+            <span>Platform Manager</span>
+          </div>
+        </div>
+
+        <button
+          className="sidebar-logout"
+          onClick={() => navigate('/')}
+        >
+          <span className="material-symbols-outlined">arrow_back</span>
+          <span>Back to Website</span>
+        </button>
+
+        <p className="sidebar-version">EVENTIFY ADMIN PANEL · v1.0</p>
+      </div>
+
     </aside>
   );
 }
