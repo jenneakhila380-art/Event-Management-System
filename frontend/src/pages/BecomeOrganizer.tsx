@@ -44,6 +44,7 @@ const BecomeOrganizer: React.FC = () => {
 
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [applicationStatus, setApplicationStatus] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (!user || user.email === 'guest@eventify.com') {
@@ -52,17 +53,36 @@ const BecomeOrganizer: React.FC = () => {
       return;
     }
 
-    const applications: OrganizerApplication[] = JSON.parse(
-      localStorage.getItem('organizerApplications') || '[]'
-    );
+    const loadStatus = async () => {
+      try {
+        const res = await fetch(
+          `http://localhost:5001/api/organizers/status?email=${encodeURIComponent(user.email)}`
+        );
+        if (res.ok) {
+          const data = await res.json();
+          if (data.application && data.application.status !== 'Rejected') {
+            setApplicationStatus(data.application.status);
+            return;
+          }
+        }
+      } catch {
+        // Fallback to localStorage below
+      }
 
-    const existing = applications.find(
-      app => app.email?.toLowerCase() === user.email.toLowerCase()
-    );
+      const applications: OrganizerApplication[] = JSON.parse(
+        localStorage.getItem('organizerApplications') || '[]'
+      );
 
-    if (existing && existing.status !== 'Rejected') {
-      setApplicationStatus(existing.status);
-    }
+      const existing = applications.find(
+        app => app.email?.toLowerCase() === user.email.toLowerCase()
+      );
+
+      if (existing && existing.status !== 'Rejected') {
+        setApplicationStatus(existing.status);
+      }
+    };
+
+    loadStatus();
   }, [navigate, user?.email]);
 
   const handleChange = (
@@ -82,7 +102,7 @@ const BecomeOrganizer: React.FC = () => {
     );
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (!user || user.email === 'guest@eventify.com') {
@@ -95,38 +115,54 @@ const BecomeOrganizer: React.FC = () => {
       return;
     }
 
+    setSubmitting(true);
+
     try {
-      const applications: OrganizerApplication[] = JSON.parse(
-        localStorage.getItem('organizerApplications') || '[]'
-      );
-
-      const existing = applications.find(
-        app => app.email?.toLowerCase() === user.email.toLowerCase()
-      );
-
-      if (existing && existing.status !== 'Rejected') {
-        alert(`Your application is already ${existing.status}.`);
-        setApplicationStatus(existing.status);
-        return;
-      }
-
-      const newApplication: OrganizerApplication = {
-        id: Date.now(),
-        ...form,
+      const payload = {
+        userId: user.id,
         name: user.name,
         email: user.email,
         phone: form.phone.trim(),
         organization: form.organization.trim(),
+        organizationType: form.organizationType,
+        website: form.website.trim(),
+        experience: form.experience,
+        description: form.description.trim(),
         eventCategories: selectedCategories,
+      };
+
+      const response = await fetch('http://localhost:5001/api/organizers/apply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        if (response.status === 409 && data.application?.status) {
+          setApplicationStatus(data.application.status);
+        }
+        alert(data.error || 'Unable to submit your application.');
+        return;
+      }
+
+      const savedApplication: OrganizerApplication = data.application || {
+        id: Date.now(),
+        ...payload,
         status: 'Pending',
         applicationDate: new Date().toISOString()
       };
+
+      const applications: OrganizerApplication[] = JSON.parse(
+        localStorage.getItem('organizerApplications') || '[]'
+      );
 
       const updatedApplications = [
         ...applications.filter(
           app => app.email?.toLowerCase() !== user.email.toLowerCase()
         ),
-        newApplication
+        savedApplication
       ];
 
       localStorage.setItem(
@@ -141,7 +177,9 @@ const BecomeOrganizer: React.FC = () => {
       navigate('/');
     } catch (error) {
       console.error('Application submission failed:', error);
-      alert('Unable to submit your application. Please try again.');
+      alert('Unable to reach the server. Please make sure the backend is running.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -281,8 +319,8 @@ const BecomeOrganizer: React.FC = () => {
             required
           />
 
-          <button type="submit">
-            Submit Organizer Application
+          <button type="submit" disabled={submitting}>
+            {submitting ? 'Submitting...' : 'Submit Organizer Application'}
           </button>
 
           <button

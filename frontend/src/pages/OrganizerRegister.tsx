@@ -10,32 +10,64 @@ const OrganizerRegister: React.FC = () => {
   const [phone, setPhone] = useState('');
   const [organization, setOrganization] = useState('');
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setSubmitting(true);
 
-    const newOrganizer = {
-      id: Date.now(),
-      name,
-      email,
-      phone,
-      organization,
-      status: 'Pending'
-    };
+    try {
+      const response = await fetch('http://localhost:5001/api/organizers/apply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          organization: organization.trim(),
+        }),
+      });
 
-    const existingOrganizers = JSON.parse(
-      localStorage.getItem('organizerApplications') || '[]'
-    );
+      const data = await response.json();
 
-    existingOrganizers.push(newOrganizer);
+      if (!response.ok) {
+        alert(data.error || 'Unable to submit organizer application.');
+        return;
+      }
 
-    localStorage.setItem(
-      'organizerApplications',
-      JSON.stringify(existingOrganizers)
-    );
+      const newOrganizer = data.application || {
+        id: Date.now(),
+        name,
+        email,
+        phone,
+        organization,
+        status: 'Pending'
+      };
 
-    alert('Organizer application submitted successfully!');
+      const existingOrganizers = JSON.parse(
+        localStorage.getItem('organizerApplications') || '[]'
+      );
 
-    navigate('/login');
+      const updated = [
+        ...existingOrganizers.filter(
+          (app: any) => app.email?.toLowerCase() !== email.trim().toLowerCase()
+        ),
+        newOrganizer
+      ];
+
+      localStorage.setItem(
+        'organizerApplications',
+        JSON.stringify(updated)
+      );
+
+      alert('Organizer application submitted successfully!');
+      navigate('/login');
+    } catch (err) {
+      console.error('Organizer register error:', err);
+      alert('Unable to reach server. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -81,7 +113,9 @@ const OrganizerRegister: React.FC = () => {
             required
           />
 
-          <button type="submit">Submit Application</button>
+          <button type="submit" disabled={submitting}>
+            {submitting ? 'Submitting...' : 'Submit Application'}
+          </button>
         </form>
 
         <p>

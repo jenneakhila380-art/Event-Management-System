@@ -151,4 +151,110 @@ router.get(
   }
 );
 
+// GET /api/admin/organizers
+router.get(
+  '/organizers',
+  authenticate,
+  authorizeAdmin,
+  async (_req: Request, res: Response): Promise<void> => {
+    try {
+      const result = await pool.query(`
+        SELECT
+          id,
+          user_id AS "userId",
+          name,
+          email,
+          phone,
+          organization,
+          organization_type AS "organizationType",
+          website,
+          experience,
+          description,
+          event_categories AS "eventCategories",
+          status,
+          created_at AS "applicationDate",
+          updated_at AS "updatedAt"
+        FROM organizer_applications
+        ORDER BY created_at DESC
+      `);
+
+      res.json({ organizers: result.rows });
+    } catch (error) {
+      console.error('Error fetching organizer applications:', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  }
+);
+
+// PATCH /api/admin/organizers/:id
+router.patch(
+  '/organizers/:id',
+  authenticate,
+  authorizeAdmin,
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { id } = req.params;
+      const { status } = req.body;
+
+      if (status !== 'Approved' && status !== 'Rejected' && status !== 'Pending') {
+        res.status(400).json({ error: 'Status must be Approved, Rejected, or Pending.' });
+        return;
+      }
+
+      const updateRes = await pool.query(
+        `UPDATE organizer_applications
+         SET status = $1, updated_at = CURRENT_TIMESTAMP
+         WHERE id = $2
+         RETURNING
+           id,
+           user_id AS "userId",
+           name,
+           email,
+           phone,
+           organization,
+           organization_type AS "organizationType",
+           website,
+           experience,
+           description,
+           event_categories AS "eventCategories",
+           status,
+           created_at AS "applicationDate",
+           updated_at AS "updatedAt"`,
+        [status, id]
+      );
+
+      if (updateRes.rows.length === 0) {
+        res.status(404).json({ error: 'Organizer application not found.' });
+        return;
+      }
+
+      const application = updateRes.rows[0];
+
+      if (status === 'Approved') {
+        await pool.query(
+          `UPDATE users
+           SET role = 'organizer'
+           WHERE LOWER(email) = LOWER($1) AND role != 'admin'`,
+          [application.email]
+        );
+      } else if (status === 'Rejected') {
+        await pool.query(
+          `UPDATE users
+           SET role = 'attendee'
+           WHERE LOWER(email) = LOWER($1) AND role = 'organizer'`,
+          [application.email]
+        );
+      }
+
+      res.json({
+        message: `Organizer ${status.toLowerCase()} successfully.`,
+        organizer: application,
+      });
+    } catch (error) {
+      console.error('Error updating organizer status:', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  }
+);
+
 export default router;

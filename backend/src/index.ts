@@ -8,6 +8,7 @@ import authRoutes from './routes/auth';
 import eventsRoutes from './routes/events';
 import registrationsRoutes from './routes/registrations';
 import adminRoutes from './routes/admin';
+import organizersRoutes from './routes/organizers';
 import { swaggerSpec } from './swagger';
 
 
@@ -42,6 +43,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/events', eventsRoutes);
 app.use('/api/registrations', registrationsRoutes);
 app.use('/api/admin',adminRoutes);
+app.use('/api/organizers', organizersRoutes);
 
 // Root route redirects to Swagger UI
 app.get('/', (_req, res) => {

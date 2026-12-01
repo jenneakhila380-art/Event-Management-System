@@ -47,7 +47,7 @@ const Register: React.FC = () => {
             name: name.trim(),
             email: email.trim(),
             password,
-            role
+            role: 'attendee'
           })
         }
       );

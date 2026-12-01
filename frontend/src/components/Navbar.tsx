@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { getAuthUser, clearAuthSession, AuthUser } from '../utils/auth';
+import { getAuthUser, getAuthToken, clearAuthSession, AuthUser } from '../utils/auth';
 import { useTheme } from '../context/ThemeContext';
 
 export const Navbar: React.FC = () => {
@@ -12,16 +12,60 @@ export const Navbar: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
-    const handleAuthChange = () => {
+    const handleAuthChange = async () => {
       const current = getAuthUser();
       setUser(current);
-      if (current) {
-        setIsApprovedOrganizer(current.role === 'organizer');
-      } else {
+
+      if (!current) {
         setIsApprovedOrganizer(false);
+        return;
+      }
+
+      if (current.role === 'organizer') {
+        setIsApprovedOrganizer(true);
+        return;
+      }
+
+      setIsApprovedOrganizer(false);
+
+      // Sync latest approval status from backend for attendee accounts
+      if (current.role === 'attendee' && current.email && current.email !== 'guest@eventify.com') {
+        try {
+          const res = await fetch(
+            `http://localhost:5001/api/organizers/status?email=${encodeURIComponent(current.email)}`
+          );
+          if (res.ok) {
+            const data = await res.json();
+            if (data.application?.status === 'Approved') {
+              setIsApprovedOrganizer(true);
+              const updatedUser = { ...current, role: 'organizer' };
+              localStorage.setItem('eventify_user', JSON.stringify(updatedUser));
+              setUser(updatedUser);
+              return;
+            }
+          }
+
+          const token = getAuthToken();
+          if (token && token !== 'guest-mock-token' && token !== 'google-mock-token') {
+            const meRes = await fetch('http://localhost:5001/api/auth/me', {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            if (meRes.ok) {
+              const meData = await meRes.json();
+              if (meData.user?.role === 'organizer') {
+                setIsApprovedOrganizer(true);
+                localStorage.setItem('eventify_user', JSON.stringify(meData.user));
+                setUser(meData.user);
+              }
+            }
+          }
+        } catch {
+          // Keep current state offline
+        }
       }
     };
-window.addEventListener('auth-changed', handleAuthChange);
+
+    window.addEventListener('auth-changed', handleAuthChange);
     window.addEventListener('authChange', handleAuthChange);
     window.addEventListener('storage', handleAuthChange);
 
@@ -32,7 +76,7 @@ window.addEventListener('auth-changed', handleAuthChange);
       window.removeEventListener('authChange', handleAuthChange);
       window.removeEventListener('storage', handleAuthChange);
     };
-  }, []);
+  }, [location.pathname]);
 
   const toggleMenu = () => setMenuOpen(!menuOpen);
   const closeMenu = () => setMenuOpen(false);
@@ -40,6 +84,7 @@ window.addEventListener('auth-changed', handleAuthChange);
   const handleLogout = () => {
     clearAuthSession();
     setUser(null);
+    setIsApprovedOrganizer(false);
     closeMenu();
     navigate('/login');
   };
@@ -60,69 +105,72 @@ window.addEventListener('auth-changed', handleAuthChange);
             </span>
           </Link>
 
-
-        {user && !isApprovedOrganizer && (
-          <Link to="/become-organizer" onClick={closeMenu}>
-            Become an Organizer
-          </Link>
-        )}
-
-        {user && isApprovedOrganizer && (
-          <Link to="/organizer/dashboard" onClick={closeMenu}>
-            Organizer Dashboard
-          </Link>
-        )}
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
-          <Link
-           to="/"
-           className={`transition-colors ${isActive('/') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
+          <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
+            <Link
+              to="/"
+              className={`transition-colors ${isActive('/') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
             >
-           Home
-          </Link>
+              Home
+            </Link>
 
-           <Link
-           to="/events"
-           className={`transition-colors ${isActive('/events') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
-          >
-          Explore Events
-          </Link>
+            <Link
+              to="/events"
+              className={`transition-colors ${isActive('/events') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
+            >
+              Explore Events
+            </Link>
 
-          <a
-          href="/#categories"
-          className="text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface transition-colors"
-         >
-         Categories
-        </a>
+            <a
+              href="/#categories"
+              className="text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface transition-colors"
+            >
+              Categories
+            </a>
 
-        {user && (
-        <Link
-        to="/my-bookings"
-        className={`transition-colors ${isActive('/my-bookings') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
-        >
-         My Bookings
-         </Link>
-   )}
+            {user && (
+              <Link
+                to="/my-bookings"
+                className={`transition-colors ${isActive('/my-bookings') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
+              >
+                My Bookings
+              </Link>
+            )}
 
-         {user && isApprovedOrganizer && (
-         <Link
-         to="/organizer/dashboard"
-         className="transition-colors text-gray-600 dark:text-on-surface-variant hover:text-purple-600 dark:hover:text-primary"
-          >
-        Organizer
-        </Link>
-         )}
+            {user && user.email !== 'guest@eventify.com' && user.role !== 'admin' && !isApprovedOrganizer && (
+              <Link
+                to="/become-organizer"
+                className={`transition-colors ${isActive('/become-organizer') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-purple-600 dark:hover:text-primary'}`}
+              >
+                Become an Organizer
+              </Link>
+            )}
 
-        {location.pathname === '/' && (
-        <Link
-        to="/admin-login"
-        className="transition-colors text-gray-600 dark:text-on-surface-variant hover:text-purple-600 dark:hover:text-primary"
-        >
-        Admin
-        </Link>
-  )}
-</nav>
+            {user && isApprovedOrganizer && (
+              <Link
+                to="/organizer/dashboard"
+                className="transition-colors text-gray-600 dark:text-on-surface-variant hover:text-purple-600 dark:hover:text-primary"
+              >
+                Organizer Dashboard
+              </Link>
+            )}
+
+            {user?.role === 'admin' ? (
+              <Link
+                to="/admin"
+                className="transition-colors text-purple-600 dark:text-primary font-semibold"
+              >
+                Admin
+              </Link>
+            ) : location.pathname === '/' && (
+              <Link
+                to="/admin-login"
+                className="transition-colors text-gray-600 dark:text-on-surface-variant hover:text-purple-600 dark:hover:text-primary"
+              >
+                Admin
+              </Link>
+            )}
+          </nav>
         </div>
-        
 
         {/* Right Action Block */}
         <div className="flex items-center gap-3">
@@ -195,21 +243,23 @@ window.addEventListener('auth-changed', handleAuthChange);
           {user && (
             <Link to="/my-bookings" onClick={closeMenu} className="block text-sm py-1.5 text-gray-800 dark:text-on-surface">My Bookings</Link>
           )}
-          {user && (user.role === 'organizer' || isApprovedOrganizer) && (
+          {user && user.email !== 'guest@eventify.com' && user.role !== 'admin' && !isApprovedOrganizer && (
+            <Link to="/become-organizer" onClick={closeMenu} className="block text-sm py-1.5 text-purple-600 dark:text-primary">Become an Organizer</Link>
+          )}
+          {user && isApprovedOrganizer && (
             <Link to="/organizer/dashboard" onClick={closeMenu} className="block text-sm py-1.5 text-purple-600 dark:text-primary">Organizer Dashboard</Link>
           )}
-          {user?.role === 'organizer' && (
+          {user?.role === 'admin' ? (
             <Link to="/admin" onClick={closeMenu} className="block text-sm py-1.5 text-purple-600 dark:text-primary">Admin Dashboard</Link>
+          ) : location.pathname === '/' && (
+            <Link
+              to="/admin-login"
+              onClick={closeMenu}
+              className="block text-sm py-1.5 text-purple-600 dark:text-primary"
+            >
+              Admin
+            </Link>
           )}
-          {location.pathname === '/' && (
-  <Link
-    to="/admin-login"
-    onClick={closeMenu}
-    className="block text-sm py-1.5 text-purple-600 dark:text-primary"
-  >
-    Admin
-  </Link>
-)}
         </div>
       )}
     </header>

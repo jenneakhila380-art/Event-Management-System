@@ -42,6 +42,25 @@ export async function initDb() {
     ALTER TABLE registrations ADD COLUMN IF NOT EXISTS phone VARCHAR(50);
     ALTER TABLE registrations ADD COLUMN IF NOT EXISTS quantity INTEGER DEFAULT 1;
     ALTER TABLE registrations ADD COLUMN IF NOT EXISTS total_price NUMERIC(10, 2) DEFAULT 0.00;
+
+    CREATE TABLE IF NOT EXISTS organizer_applications (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      name VARCHAR(100) NOT NULL,
+      email VARCHAR(150) UNIQUE NOT NULL,
+      phone VARCHAR(50) NOT NULL,
+      organization VARCHAR(200) NOT NULL,
+      organization_type VARCHAR(100),
+      website VARCHAR(255),
+      experience VARCHAR(100),
+      description TEXT,
+      event_categories TEXT[] DEFAULT '{}',
+      status VARCHAR(30) NOT NULL DEFAULT 'Pending',
+      created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    );
+
+    UPDATE users SET role = 'admin' WHERE email = 'admin@eventify.com' AND role != 'admin';
   `);
 
   console.log('Tables verified.');

@@ -100,7 +100,7 @@ function BookingChart({ data }: { data: AnalyticsPoint[] }) {
           />
         )}
 
-        {points.map((point, index) => (
+        {points.map((point) => (
           <g key={point.date}>
             <circle
               cx={point.x}
