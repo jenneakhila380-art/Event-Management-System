@@ -100,7 +100,7 @@ function ManageEvents() {
     <div className="admin-layout">
       <AdminSidebar />
 
-      <main className="admin-dashboard">
+      <main className="admin-dashboard manage-events-page">
         <div className="admin-header">
           <div>
             <h1>Manage Events</h1>

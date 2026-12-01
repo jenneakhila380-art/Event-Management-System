@@ -147,7 +147,7 @@ const ManagePayments: React.FC = () => {
     <div className="admin-layout">
       <AdminSidebar />
 
-      <main className="admin-dashboard">
+      <main className="admin-dashboard admin-dashboard manage-payments-page">
         <div className="admin-header">
           <div>
             <h1>Manage Payments</h1>

@@ -84,7 +84,7 @@ const ReportedContent: React.FC = () => {
     <div className="admin-layout">
       <AdminSidebar />
 
-      <main className="admin-dashboard">
+      <main className="admin-dashboard reported-content-page">
         <div className="admin-header">
           <div>
             <h1>Reported Content</h1>
