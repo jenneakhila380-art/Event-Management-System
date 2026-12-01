@@ -123,9 +123,15 @@ function BookTicket() {
 
     setSubmitting(false);
 
-    navigate('/booking-confirmation', {
-      state: { booking: confirmedBooking },
-    });
+    if (totalPrice > 0) {
+      navigate('/payment', {
+        state: { booking: confirmedBooking },
+      });
+    } else {
+      navigate('/booking-confirmation', {
+        state: { booking: confirmedBooking },
+      });
+    }
   };
 
   return (
@@ -243,9 +249,13 @@ function BookTicket() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary-container font-bold text-sm shadow-[0_0_20px_rgba(160,120,255,0.4)] hover:scale-[1.02] active:scale-[0.98] transition-all"
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary-container font-bold text-sm shadow-[0_0_20px_rgba(160,120,255,0.4)] hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer"
                 >
-                  {submitting ? 'Confirming...' : 'Confirm Reservation'}
+                  {submitting
+                    ? 'Processing...'
+                    : totalPrice > 0
+                    ? `Proceed to Payment (₹${totalPrice})`
+                    : 'Confirm Reservation'}
                 </button>
               </div>
             </form>

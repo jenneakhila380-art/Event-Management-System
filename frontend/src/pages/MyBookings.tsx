@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { getAuthUser } from '../utils/auth';
+import { QRCodeSVG } from 'qrcode.react';
 
 interface Booking {
   bookingId: number;
@@ -23,6 +24,7 @@ function MyBookings() {
 
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedTicket, setSelectedTicket] = useState<Booking | null>(null);
 
   const fetchBookings = async () => {
     setLoading(true);
@@ -82,6 +84,9 @@ function MyBookings() {
     const updated = bookings.filter((b) => b.bookingId !== bookingId);
     setBookings(updated);
     localStorage.setItem('myBookings', JSON.stringify(updated));
+    if (selectedTicket?.bookingId === bookingId) {
+      setSelectedTicket(null);
+    }
   };
 
   return (
@@ -95,7 +100,7 @@ function MyBookings() {
               My <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">Event Passes</span>
             </h1>
             <p className="text-xs text-on-surface-variant mt-1">
-              View your confirmed tickets, event dates, and reservation passes.
+              View your confirmed tickets, event dates, and download admission QR passes.
             </p>
           </div>
 
@@ -161,7 +166,7 @@ function MyBookings() {
                   </div>
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-outline/15 flex items-center justify-between">
+                <div className="mt-6 pt-4 border-t border-outline/15 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <span className="text-[10px] text-outline uppercase font-semibold">Total Paid</span>
                     <p className="text-base font-bold text-tertiary">
@@ -169,15 +174,103 @@ function MyBookings() {
                     </p>
                   </div>
 
-                  <button
-                    onClick={() => handleCancelBooking(booking.bookingId)}
-                    className="px-3.5 py-1.5 rounded-lg border border-red-500/30 text-red-400 hover:bg-red-500/10 text-xs font-semibold transition-colors"
-                  >
-                    Cancel Pass
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setSelectedTicket(booking)}
+                      className="px-3.5 py-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-sm">qr_code</span>
+                      <span>View Pass</span>
+                    </button>
+
+                    <button
+                      onClick={() => handleCancelBooking(booking.bookingId)}
+                      className="px-3 py-1.5 rounded-lg border border-red-500/30 text-red-400 hover:bg-red-500/10 text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
+          </div>
+        )}
+
+        {/* Modal: View & Print Ticket Pass */}
+        {selectedTicket && (
+          <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="w-full max-w-lg rounded-3xl bg-surface-container p-6 sm:p-8 border border-outline/20 shadow-2xl relative">
+              <div className="flex items-center justify-between pb-4 border-b border-outline/15">
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-primary">Admission Ticket</span>
+                  <h3 className="font-display font-bold text-xl text-on-surface">{selectedTicket.eventTitle}</h3>
+                </div>
+                <button
+                  onClick={() => setSelectedTicket(null)}
+                  className="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface-variant hover:text-on-surface"
+                >
+                  <span className="material-symbols-outlined text-base">close</span>
+                </button>
+              </div>
+
+              <div className="py-5 space-y-3 text-xs text-on-surface-variant">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <span className="text-[10px] text-outline uppercase">Date</span>
+                    <p className="font-semibold text-on-surface">{selectedTicket.eventDate}</p>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-outline uppercase">Location</span>
+                    <p className="font-semibold text-on-surface">{selectedTicket.eventLocation}</p>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-outline uppercase">Attendee</span>
+                    <p className="font-semibold text-on-surface">{selectedTicket.attendeeName}</p>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-outline uppercase">Pass Reference</span>
+                    <p className="font-mono font-bold text-primary">#{selectedTicket.bookingId}</p>
+                  </div>
+                </div>
+
+                {/* QR Code */}
+                <div className="mt-4 p-4 rounded-2xl bg-white text-gray-900 flex items-center gap-4">
+                  <div className="p-2 bg-white rounded-xl border border-gray-200 shrink-0">
+                    <QRCodeSVG
+                      value={JSON.stringify({
+                        id: selectedTicket.bookingId,
+                        event: selectedTicket.eventTitle,
+                        email: selectedTicket.attendeeEmail,
+                      })}
+                      size={100}
+                    />
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold text-emerald-600 uppercase flex items-center gap-1">
+                      <span className="material-symbols-outlined text-xs">verified</span>
+                      Gate Verification Ready
+                    </span>
+                    <p className="text-xs text-gray-700 mt-1">Scan this QR code at the entrance turnstile or desk.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-outline/15 flex items-center gap-3">
+                <button
+                  onClick={() => window.print()}
+                  className="flex-1 py-2.5 rounded-xl bg-primary text-on-primary font-semibold text-xs flex items-center justify-center gap-2 hover:opacity-90"
+                >
+                  <span className="material-symbols-outlined text-sm">print</span>
+                  <span>Print Ticket</span>
+                </button>
+                <button
+                  onClick={() => setSelectedTicket(null)}
+                  className="px-4 py-2.5 rounded-xl bg-surface-container-high text-on-surface text-xs font-semibold"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>
