@@ -16,15 +16,19 @@ router.get('/', async (_req: Request, res: Response): Promise<void> => {
         c.created_at,
         COUNT(e.id)::int AS count
       FROM categories c
-      LEFT JOIN events e ON LOWER(e.category) = LOWER(c.name)
+      LEFT JOIN events e
+        ON LOWER(TRIM(e.category)) = LOWER(TRIM(c.name))
       GROUP BY c.id
       ORDER BY c.id ASC
     `);
 
-    res.json({ categories: result.rows });
+    res.json({
+      success: true,
+      categories: result.rows
+    });
   } catch (error) {
     console.error('Error fetching categories:', error);
-    res.status(500).json({ error: 'Internal server error' });
+    res.status(500).json({ error: 'Failed to fetch categories.' });
   }
 });
 
@@ -47,6 +51,7 @@ router.post(
         'SELECT id FROM categories WHERE LOWER(name) = LOWER($1)',
         [cleanName]
       );
+
       if (duplicate.rows.length > 0) {
         res.status(409).json({ error: 'This category already exists.' });
         return;
@@ -56,16 +61,24 @@ router.post(
         `INSERT INTO categories (name, description, icon)
          VALUES ($1, $2, $3)
          RETURNING id, name, description, icon, created_at`,
-        [cleanName, String(description || '').trim(), String(icon || 'category').trim() || 'category']
+        [
+          cleanName,
+          String(description || '').trim(),
+          String(icon || 'category').trim() || 'category'
+        ]
       );
 
       res.status(201).json({
+        success: true,
         message: 'Category created successfully.',
-        category: { ...insertRes.rows[0], count: 0 },
+        category: {
+          ...insertRes.rows[0],
+          count: 0
+        }
       });
     } catch (error) {
       console.error('Error creating category:', error);
-      res.status(500).json({ error: 'Internal server error' });
+      res.status(500).json({ error: 'Failed to create category.' });
     }
   }
 );
@@ -76,6 +89,8 @@ router.put(
   authenticate,
   authorizeAdmin,
   async (req: Request, res: Response): Promise<void> => {
+    const client = await pool.connect();
+
     try {
       const { id } = req.params;
       const { name, description, icon } = req.body;
@@ -86,40 +101,82 @@ router.put(
         return;
       }
 
-      const duplicate = await pool.query(
-        'SELECT id FROM categories WHERE LOWER(name) = LOWER($1) AND id != $2',
-        [cleanName, id]
-      );
-      if (duplicate.rows.length > 0) {
-        res.status(409).json({ error: 'Another category already has this name.' });
-        return;
-      }
+      await client.query('BEGIN');
 
-      const updateRes = await pool.query(
-        `UPDATE categories
-         SET name = $1, description = $2, icon = $3
-         WHERE id = $4
-         RETURNING id, name, description, icon, created_at`,
-        [cleanName, String(description || '').trim(), String(icon || 'category').trim() || 'category', id]
+      const existing = await client.query(
+        'SELECT * FROM categories WHERE id = $1 FOR UPDATE',
+        [id]
       );
 
-      if (updateRes.rows.length === 0) {
+      if (existing.rows.length === 0) {
+        await client.query('ROLLBACK');
         res.status(404).json({ error: 'Category not found.' });
         return;
       }
 
-      const countRes = await pool.query(
-        'SELECT COUNT(*)::int AS count FROM events WHERE LOWER(category) = LOWER($1)',
+      const oldName = existing.rows[0].name;
+
+      const duplicate = await client.query(
+        `SELECT id FROM categories
+         WHERE LOWER(name) = LOWER($1) AND id != $2`,
+        [cleanName, id]
+      );
+
+      if (duplicate.rows.length > 0) {
+        await client.query('ROLLBACK');
+        res.status(409).json({
+          error: 'Another category already has this name.'
+        });
+        return;
+      }
+
+      // Update category details
+      const updateRes = await client.query(
+        `UPDATE categories
+         SET name = $1,
+             description = $2,
+             icon = $3
+         WHERE id = $4
+         RETURNING id, name, description, icon, created_at`,
+        [
+          cleanName,
+          String(description || '').trim(),
+          String(icon || 'category').trim() || 'category',
+          id
+        ]
+      );
+
+      // Update existing events to use the renamed category
+      await client.query(
+        `UPDATE events
+         SET category = $1
+         WHERE LOWER(TRIM(category)) = LOWER(TRIM($2))`,
+        [cleanName.toLowerCase(), oldName]
+      );
+
+      const countRes = await client.query(
+        `SELECT COUNT(*)::int AS count
+         FROM events
+         WHERE LOWER(TRIM(category)) = LOWER(TRIM($1))`,
         [cleanName]
       );
 
+      await client.query('COMMIT');
+
       res.json({
-        message: 'Category updated successfully.',
-        category: { ...updateRes.rows[0], count: countRes.rows[0].count },
+        success: true,
+        message: 'Category and related events updated successfully.',
+        category: {
+          ...updateRes.rows[0],
+          count: countRes.rows[0].count
+        }
       });
     } catch (error) {
+      await client.query('ROLLBACK');
       console.error('Error updating category:', error);
-      res.status(500).json({ error: 'Internal server error' });
+      res.status(500).json({ error: 'Failed to update category.' });
+    } finally {
+      client.release();
     }
   }
 );
@@ -130,22 +187,59 @@ router.delete(
   authenticate,
   authorizeAdmin,
   async (req: Request, res: Response): Promise<void> => {
+    const client = await pool.connect();
+
     try {
       const { id } = req.params;
-      const delRes = await pool.query(
-        'DELETE FROM categories WHERE id = $1 RETURNING id',
+
+      await client.query('BEGIN');
+
+      const existing = await client.query(
+        'SELECT * FROM categories WHERE id = $1 FOR UPDATE',
         [id]
       );
 
-      if (delRes.rows.length === 0) {
+      if (existing.rows.length === 0) {
+        await client.query('ROLLBACK');
         res.status(404).json({ error: 'Category not found.' });
         return;
       }
 
-      res.json({ message: 'Category deleted successfully.', id });
+      const categoryName = existing.rows[0].name;
+
+      const eventCount = await client.query(
+        `SELECT COUNT(*)::int AS count
+         FROM events
+         WHERE LOWER(TRIM(category)) = LOWER(TRIM($1))`,
+        [categoryName]
+      );
+
+      if (eventCount.rows[0].count > 0) {
+        await client.query('ROLLBACK');
+        res.status(409).json({
+          error: `Cannot delete "${categoryName}" because ${eventCount.rows[0].count} event(s) use this category.`
+        });
+        return;
+      }
+
+      await client.query(
+        'DELETE FROM categories WHERE id = $1',
+        [id]
+      );
+
+      await client.query('COMMIT');
+
+      res.json({
+        success: true,
+        message: 'Category deleted successfully.',
+        id
+      });
     } catch (error) {
+      await client.query('ROLLBACK');
       console.error('Error deleting category:', error);
-      res.status(500).json({ error: 'Internal server error' });
+      res.status(500).json({ error: 'Failed to delete category.' });
+    } finally {
+      client.release();
     }
   }
 );

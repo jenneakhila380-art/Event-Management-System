@@ -1,8 +1,14 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import OrganizerSidebar from '../components/OrganizerSidebar';
-import { getAuthToken, getAuthUser } from '../utils/auth';
+import { getAuthToken } from '../utils/auth';
 import '../styles/organizer-add-event.css';
+
+interface Category {
+  id: number;
+  name: string;
+  icon?: string;
+}
 
 function OrganizerAddEvent() {
   const navigate = useNavigate();
@@ -18,7 +24,47 @@ function OrganizerAddEvent() {
     totalTickets: '',
     description: ''
   });
+
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [categoryError, setCategoryError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  // Load categories created by Admin
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const response = await fetch('http://localhost:5001/api/categories');
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || 'Failed to load categories.');
+        }
+
+        const categoryList: Category[] = data.categories || [];
+
+        setCategories(categoryList);
+
+        if (categoryList.length > 0) {
+          setEvent(prev => ({
+            ...prev,
+            category: categoryList[0].name.toLowerCase()
+          }));
+        }
+      } catch (error) {
+        setCategoryError(
+          error instanceof Error
+            ? error.message
+            : 'Unable to load categories.'
+        );
+      } finally {
+        setCategoriesLoading(false);
+      }
+    };
+
+    fetchCategories();
+  }, []);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
@@ -29,19 +75,42 @@ function OrganizerAddEvent() {
     });
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
     setSubmitting(true);
 
     try {
       const token = getAuthToken();
-      const user = getAuthUser();
+
+      if (!token) {
+        throw new Error('Please login before creating an event.');
+      }
+
+      if (!event.category) {
+        throw new Error('Please select an event category.');
+      }
+
+      if (Number(event.price) < 0 || !Number.isFinite(Number(event.price))) {
+        throw new Error('Please enter a valid ticket price.');
+      }
+
+      if (
+        !Number.isInteger(Number(event.totalTickets)) ||
+        Number(event.totalTickets) < 1
+      ) {
+        throw new Error('Total tickets must be at least 1.');
+      }
+
+      if (event.endTime <= event.startTime) {
+        throw new Error('End time must be later than start time.');
+      }
 
       const response = await fetch('http://localhost:5001/api/events', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({
           title: event.title.trim(),
@@ -53,9 +122,8 @@ function OrganizerAddEvent() {
           price: Number(event.price),
           total_tickets: Number(event.totalTickets),
           status: 'Published',
-          description: event.description.trim(),
-          created_by: user?.id || null,
-        }),
+          description: event.description.trim()
+        })
       });
 
       const data = await response.json();
@@ -66,9 +134,15 @@ function OrganizerAddEvent() {
 
       alert('Your event has been created successfully!');
       navigate('/organizer/events');
+
     } catch (error) {
       console.error('Error creating event:', error);
-      alert(error instanceof Error ? error.message : 'Unable to create event. Please try again.');
+
+      alert(
+        error instanceof Error
+          ? error.message
+          : 'Unable to create event. Please try again.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -96,25 +170,38 @@ function OrganizerAddEvent() {
           />
 
           <label>Event Category</label>
+
           <select
             name="category"
             value={event.category}
             onChange={handleChange}
             required
+            disabled={categoriesLoading || categories.length === 0}
           >
-            <option value="">Select Category</option>
-            <option value="technology">Technology</option>
-            <option value="music">Music</option>
-            <option value="education">Education</option>
-            <option value="arts">Arts</option>
-            <option value="business">Business</option>
-            <option value="workshops">Workshops</option>
-            <option value="conferences">Conferences</option>
-            <option value="concerts">Concerts</option>
-            <option value="sports">Sports</option>
-            <option value="cultural events">Cultural Events</option>
-            <option value="seminars">Seminars</option>
+            {categoriesLoading ? (
+              <option value="">Loading categories...</option>
+            ) : categories.length === 0 ? (
+              <option value="">No categories available</option>
+            ) : (
+              <>
+                <option value="">Select Category</option>
+                {categories.map(category => (
+                  <option
+                    key={category.id}
+                    value={category.name.toLowerCase()}
+                  >
+                    {category.name}
+                  </option>
+                ))}
+              </>
+            )}
           </select>
+
+          {categoryError && (
+            <p style={{ color: '#f87171' }}>
+              {categoryError}
+            </p>
+          )}
 
           <label>Event Date</label>
           <input
@@ -191,7 +278,14 @@ function OrganizerAddEvent() {
             required
           />
 
-          <button type="submit" disabled={submitting}>
+          <button
+            type="submit"
+            disabled={
+              submitting ||
+              categoriesLoading ||
+              categories.length === 0
+            }
+          >
             {submitting ? 'Creating...' : 'Create Event'}
           </button>
 

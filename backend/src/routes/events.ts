@@ -1,316 +1,461 @@
-import { Router, Request, Response } from 'express';
-import jwt from 'jsonwebtoken';
+import { Router, Response } from 'express';
 import { query } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 
 const router = Router();
 
-function getOptionalUserId(req: Request): number | null {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
-  const token = authHeader.split(' ')[1];
-  const secret = process.env.JWT_SECRET || 'super_secret_eventify_jwt_key_2026';
+const isAdmin = (req: AuthRequest): boolean =>
+  String(req.user?.role || '').toLowerCase() === 'admin';
+
+const isOrganizer = (req: AuthRequest): boolean =>
+  String(req.user?.role || '').toLowerCase() === 'organizer';
+
+const canCreateEvents = (req: AuthRequest): boolean =>
+  isAdmin(req) || isOrganizer(req);
+
+const getCategory = async (category: string) => {
+  const result = await query(
+    `SELECT name FROM categories WHERE LOWER(name) = LOWER($1) LIMIT 1`,
+    [category.trim()]
+  );
+
+  return result.rows[0]?.name as string | undefined;
+};
+
+// GET /api/events - Public list of published events
+router.get('/', async (req, res: Response): Promise<void> => {
   try {
-    const decoded = jwt.verify(token, secret) as { userId: number };
-    return decoded.userId || null;
-  } catch {
-    return null;
-  }
-}
+    const conditions: string[] = [`LOWER(status) = 'published'`];
+    const values: any[] = [];
 
-// GET /api/events
-router.get('/', async (req: Request, res: Response): Promise<void> => {
-  try {
-    const { search, location, category, price, sort, featured, createdBy } = req.query;
+    const addFilter = (condition: string, value: any) => {
+      values.push(value);
+      conditions.push(condition.replace('?', `$${values.length}`));
+    };
 
-    const conditions: string[] = [];
-    const params: any[] = [];
-    let paramIndex = 1;
+    if (req.query.search) {
+      addFilter(
+        `(LOWER(title) LIKE LOWER(?) OR LOWER(description) LIKE LOWER(?))`,
+        `%${String(req.query.search)}%`
+      );
 
-    if (search && typeof search === 'string') {
-      conditions.push(`LOWER(title) LIKE $${paramIndex}`);
-      params.push(`%${search.trim().toLowerCase()}%`);
-      paramIndex++;
+      // Add the second search parameter
+      values.push(`%${String(req.query.search)}%`);
+      conditions[conditions.length - 1] =
+        `(LOWER(title) LIKE $${values.length - 1} OR LOWER(description) LIKE $${values.length})`;
     }
 
-    if (location && typeof location === 'string') {
-      conditions.push(`LOWER(location) LIKE $${paramIndex}`);
-      params.push(`%${location.trim().toLowerCase()}%`);
-      paramIndex++;
+    if (req.query.location) {
+      addFilter('LOWER(location) LIKE LOWER(?)', `%${String(req.query.location)}%`);
     }
 
-    if (category && typeof category === 'string' && category.toLowerCase() !== 'all') {
-      conditions.push(`LOWER(category) = $${paramIndex}`);
-      params.push(category.trim().toLowerCase());
-      paramIndex++;
+    if (req.query.category && String(req.query.category).toLowerCase() !== 'all') {
+      addFilter('LOWER(category) = LOWER(?)', String(req.query.category));
     }
 
-    if (price === 'free') {
-      conditions.push(`price = 0`);
-    } else if (price === 'paid') {
-      conditions.push(`price > 0`);
+    if (req.query.price === 'free') {
+      conditions.push('price = 0');
+    } else if (req.query.price === 'paid') {
+      conditions.push('price > 0');
     }
 
-    if (featured === 'true') {
-      conditions.push(`is_featured = true`);
+    if (req.query.featured === 'true') {
+      conditions.push('is_featured = true');
     }
 
-    if (createdBy && !Number.isNaN(Number(createdBy))) {
-      conditions.push(`created_by = $${paramIndex}`);
-      params.push(Number(createdBy));
-      paramIndex++;
+    let orderBy = 'created_at DESC';
+
+    if (req.query.sort === 'date') {
+      orderBy = 'event_date ASC';
+    } else if (req.query.sort === 'price-low') {
+      orderBy = 'price ASC';
+    } else if (req.query.sort === 'price-high') {
+      orderBy = 'price DESC';
     }
 
-    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-
-    let orderByClause = 'ORDER BY id ASC';
-    if (sort === 'price-low') {
-      orderByClause = 'ORDER BY price ASC';
-    } else if (sort === 'price-high') {
-      orderByClause = 'ORDER BY price DESC';
-    } else if (sort === 'name') {
-      orderByClause = 'ORDER BY title ASC';
-    } else if (sort === 'newest') {
-      orderByClause = 'ORDER BY id DESC';
-    }
-
-    const sql = `SELECT * FROM events ${whereClause} ${orderByClause}`;
-    const result = await query(sql, params);
+    const result = await query(
+      `SELECT * FROM events
+       WHERE ${conditions.join(' AND ')}
+       ORDER BY ${orderBy}`,
+      values
+    );
 
     res.json({
-      count: result.rows.length,
+      success: true,
       events: result.rows
     });
-  } catch (err: any) {
-    console.error('Error fetching events:', err);
-    res.status(500).json({ error: 'Internal server error' });
+  } catch (error) {
+    console.error('Get events error:', error);
+    res.status(500).json({ error: 'Failed to fetch events' });
   }
 });
 
-// GET /api/events/my-events (Authenticated organizer or admin)
-router.get('/my-events', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
+// GET /api/events/my-events - Organizer's own events
+router.get(
+  '/my-events',
+  authenticate,
+  async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      if (!canCreateEvents(req)) {
+        res.status(403).json({ error: 'Only organizers and admins can access this route' });
+        return;
+      }
+
+      const result = await query(
+        `SELECT * FROM events
+         WHERE created_by = $1
+         ORDER BY created_at DESC`,
+        [req.user!.userId]
+      );
+
+      res.json({
+        success: true,
+        events: result.rows
+      });
+    } catch (error) {
+      console.error('Get my events error:', error);
+      res.status(500).json({ error: 'Failed to fetch your events' });
+    }
+  }
+);
+
+// GET /api/events/manage/all - Admin event management list
+router.get(
+  '/manage/all',
+  authenticate,
+  async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      if (!isAdmin(req)) {
+        res.status(403).json({ error: 'Admin access required' });
+        return;
+      }
+
+      const result = await query(
+        'SELECT * FROM events ORDER BY created_at DESC'
+      );
+
+      res.json({
+        success: true,
+        events: result.rows
+      });
+    } catch (error) {
+      console.error('Get all events error:', error);
+      res.status(500).json({ error: 'Failed to fetch events' });
+    }
+  }
+);
+
+// POST /api/events - Admin or Organizer creates an event
+router.post(
+  '/',
+  authenticate,
+  async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      if (!canCreateEvents(req)) {
+        res.status(403).json({
+          error: 'Only admins and organizers can create events'
+        });
+        return;
+      }
+
+      const {
+        title,
+        category,
+        event_date,
+        eventDate,
+        start_time,
+        end_time,
+        location,
+        price,
+        total_tickets,
+        status,
+        is_featured,
+        description
+      } = req.body;
+
+      const finalDate = event_date || eventDate;
+
+      if (
+        !title?.trim() ||
+        !category?.trim() ||
+        !finalDate ||
+        !location?.trim()
+      ) {
+        res.status(400).json({
+          error: 'Title, category, date and location are required'
+        });
+        return;
+      }
+
+      const numericPrice = Number(price ?? 0);
+      const ticketCount = Number(total_tickets ?? 100);
+
+      if (!Number.isFinite(numericPrice) || numericPrice < 0) {
+        res.status(400).json({ error: 'Enter a valid ticket price' });
+        return;
+      }
+
+      if (!Number.isInteger(ticketCount) || ticketCount < 1) {
+        res.status(400).json({ error: 'Total tickets must be at least 1' });
+        return;
+      }
+
+      const categoryName = await getCategory(category);
+
+      if (!categoryName) {
+        res.status(400).json({
+          error: 'Invalid category. Please select an existing category.'
+        });
+        return;
+      }
+
+      const finalStatus =
+        String(status || 'Published').toLowerCase() === 'draft'
+          ? 'Draft'
+          : 'Published';
+
+      const result = await query(
+        `INSERT INTO events
+          (
+            title,
+            category,
+            event_date,
+            start_time,
+            end_time,
+            location,
+            price,
+            total_tickets,
+            status,
+            is_featured,
+            description,
+            created_by
+          )
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+         RETURNING *`,
+        [
+          title.trim(),
+          categoryName.toLowerCase(),
+          String(finalDate).trim(),
+          start_time || null,
+          end_time || null,
+          location.trim(),
+          numericPrice,
+          ticketCount,
+          finalStatus,
+          Boolean(is_featured),
+          description?.trim() || '',
+          req.user!.userId
+        ]
+      );
+
+      res.status(201).json({
+        success: true,
+        message: 'Event created successfully',
+        event: result.rows[0]
+      });
+    } catch (error) {
+      console.error('Create event error:', error);
+      res.status(500).json({ error: 'Failed to create event' });
+    }
+  }
+);
+
+// GET /api/events/:id - Get a published event
+router.get('/:id', async (req, res: Response): Promise<void> => {
   try {
-    const userId = req.user?.userId;
     const result = await query(
-      'SELECT * FROM events WHERE created_by = $1 ORDER BY id DESC',
-      [userId]
+      `SELECT * FROM events
+       WHERE id = $1 AND LOWER(status) = 'published'`,
+      [req.params.id]
     );
-    res.json({ count: result.rows.length, events: result.rows });
-  } catch (err: any) {
-    console.error('Error fetching organizer events:', err);
-    res.status(500).json({ error: 'Internal server error' });
-  }
-});
-
-// GET /api/events/:id
-router.get('/:id', async (req: Request, res: Response): Promise<void> => {
-  try {
-    const { id } = req.params;
-    const result = await query('SELECT * FROM events WHERE id = $1', [id]);
 
     if (result.rows.length === 0) {
       res.status(404).json({ error: 'Event not found' });
       return;
     }
 
-    res.json(result.rows[0]);
-  } catch (err: any) {
-    res.status(500).json({ error: 'Internal server error' });
-  }
-});
-
-// POST /api/events
-router.post('/', async (req: Request, res: Response): Promise<void> => {
-  try {
-    const {
-      title,
-      category,
-      event_date,
-      eventDate,
-      start_time,
-      startTime,
-      end_time,
-      endTime,
-      location,
-      price,
-      total_tickets,
-      totalTickets,
-      status,
-      is_featured,
-      description,
-      created_by
-    } = req.body;
-
-    const finalDate = event_date || eventDate;
-    if (!title || !finalDate || !location) {
-      res.status(400).json({ error: 'title, event_date, and location are required' });
-      return;
-    }
-
-    const eventCategory = (category || 'general').toLowerCase();
-    const numericPrice = Number(price) || 0;
-    const ticketCount = Number(total_tickets ?? totalTickets) || 100;
-    const featuredFlag = Boolean(is_featured);
-    const ownerId = getOptionalUserId(req) ?? (created_by ? Number(created_by) : null);
-
-    const insertResult = await query(
-      `INSERT INTO events (
-         title, category, event_date, start_time, end_time,
-         location, price, total_tickets, status, is_featured, description, created_by
-       )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-       RETURNING *`,
-      [
-        String(title).trim(),
-        eventCategory,
-        String(finalDate).trim(),
-        start_time ?? startTime ?? null,
-        end_time ?? endTime ?? null,
-        String(location).trim(),
-        numericPrice,
-        ticketCount,
-        status || 'Published',
-        featuredFlag,
-        description || '',
-        ownerId
-      ]
-    );
-
-    res.status(201).json({
-      message: 'Event created successfully',
-      event: insertResult.rows[0]
-    });
-  } catch (err: any) {
-    console.error('Error creating event:', err);
-    res.status(500).json({ error: 'Internal server error' });
-  }
-});
-
-// PUT /api/events/:id
-router.put('/:id', async (req: Request, res: Response): Promise<void> => {
-  try {
-    const { id } = req.params;
-    const {
-      title,
-      category,
-      event_date,
-      eventDate,
-      start_time,
-      startTime,
-      end_time,
-      endTime,
-      location,
-      price,
-      total_tickets,
-      totalTickets,
-      status,
-      is_featured,
-      description
-    } = req.body;
-
-    const eventCheck = await query('SELECT * FROM events WHERE id = $1', [id]);
-    if (eventCheck.rows.length === 0) {
-      res.status(404).json({ error: 'Event not found' });
-      return;
-    }
-
-    const current = eventCheck.rows[0];
-    const updatedTitle = title !== undefined ? String(title).trim() : current.title;
-    const updatedCategory = category !== undefined ? String(category).toLowerCase() : current.category;
-    const updatedDate = (event_date ?? eventDate) !== undefined ? (event_date ?? eventDate) : current.event_date;
-    const updatedStartTime = (start_time ?? startTime) !== undefined ? (start_time ?? startTime) : current.start_time;
-    const updatedEndTime = (end_time ?? endTime) !== undefined ? (end_time ?? endTime) : current.end_time;
-    const updatedLocation = location !== undefined ? String(location).trim() : current.location;
-    const updatedPrice = price !== undefined ? Number(price) : current.price;
-    const updatedTotalTickets = (total_tickets ?? totalTickets) !== undefined ? Number(total_tickets ?? totalTickets) : current.total_tickets;
-    const updatedStatus = status !== undefined ? status : current.status;
-    const updatedFeatured = is_featured !== undefined ? Boolean(is_featured) : current.is_featured;
-    const updatedDescription = description !== undefined ? description : current.description;
-
-    const updateResult = await query(
-      `UPDATE events
-       SET title = $1, category = $2, event_date = $3, start_time = $4, end_time = $5,
-           location = $6, price = $7, total_tickets = $8, status = $9, is_featured = $10, description = $11
-       WHERE id = $12
-       RETURNING *`,
-      [
-        updatedTitle,
-        updatedCategory,
-        updatedDate,
-        updatedStartTime,
-        updatedEndTime,
-        updatedLocation,
-        updatedPrice,
-        updatedTotalTickets,
-        updatedStatus,
-        updatedFeatured,
-        updatedDescription,
-        id
-      ]
-    );
-
     res.json({
-      message: 'Event updated successfully',
-      event: updateResult.rows[0]
+      success: true,
+      event: result.rows[0]
     });
-  } catch (err: any) {
-    console.error('Error updating event:', err);
-    res.status(500).json({ error: 'Internal server error' });
+  } catch (error) {
+    console.error('Get event error:', error);
+    res.status(500).json({ error: 'Failed to fetch event' });
   }
 });
 
-// DELETE /api/events/:id
-router.delete('/:id', async (req: Request, res: Response): Promise<void> => {
-  try {
-    const { id } = req.params;
-    const deleteResult = await query('DELETE FROM events WHERE id = $1 RETURNING id, title', [id]);
+// PUT /api/events/:id - Admin or event owner updates an event
+router.put(
+  '/:id',
+  authenticate,
+  async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      if (!canCreateEvents(req)) {
+        res.status(403).json({ error: 'Access denied' });
+        return;
+      }
 
-    if (deleteResult.rows.length === 0) {
-      res.status(404).json({ error: 'Event not found' });
-      return;
+      const existing = await query(
+        'SELECT * FROM events WHERE id = $1',
+        [req.params.id]
+      );
+
+      if (existing.rows.length === 0) {
+        res.status(404).json({ error: 'Event not found' });
+        return;
+      }
+
+      const event = existing.rows[0];
+
+      if (!isAdmin(req) && Number(event.created_by) !== req.user!.userId) {
+        res.status(403).json({
+          error: 'You can only update events created by you'
+        });
+        return;
+      }
+
+      const {
+        title,
+        category,
+        event_date,
+        eventDate,
+        start_time,
+        end_time,
+        location,
+        price,
+        total_tickets,
+        status,
+        is_featured,
+        description
+      } = req.body;
+
+      let categoryValue = event.category;
+
+      if (category !== undefined) {
+        const categoryName = await getCategory(String(category));
+
+        if (!categoryName) {
+          res.status(400).json({ error: 'Invalid event category' });
+          return;
+        }
+
+        categoryValue = categoryName.toLowerCase();
+      }
+
+      const numericPrice =
+        price !== undefined ? Number(price) : Number(event.price);
+
+      const ticketCount =
+        total_tickets !== undefined
+          ? Number(total_tickets)
+          : Number(event.total_tickets);
+
+      if (!Number.isFinite(numericPrice) || numericPrice < 0) {
+        res.status(400).json({ error: 'Enter a valid ticket price' });
+        return;
+      }
+
+      if (!Number.isInteger(ticketCount) || ticketCount < 1) {
+        res.status(400).json({ error: 'Total tickets must be at least 1' });
+        return;
+      }
+
+      const finalStatus =
+        status === undefined
+          ? event.status
+          : String(status).toLowerCase() === 'draft'
+            ? 'Draft'
+            : 'Published';
+
+      const result = await query(
+        `UPDATE events
+         SET title = $1,
+             category = $2,
+             event_date = $3,
+             start_time = $4,
+             end_time = $5,
+             location = $6,
+             price = $7,
+             total_tickets = $8,
+             status = $9,
+             is_featured = $10,
+             description = $11
+         WHERE id = $12
+         RETURNING *`,
+        [
+          title !== undefined ? String(title).trim() : event.title,
+          categoryValue,
+          event_date || eventDate || event.event_date,
+          start_time !== undefined ? start_time : event.start_time,
+          end_time !== undefined ? end_time : event.end_time,
+          location !== undefined ? String(location).trim() : event.location,
+          numericPrice,
+          ticketCount,
+          finalStatus,
+          is_featured !== undefined ? Boolean(is_featured) : event.is_featured,
+          description !== undefined ? description : event.description,
+          req.params.id
+        ]
+      );
+
+      res.json({
+        success: true,
+        message: 'Event updated successfully',
+        event: result.rows[0]
+      });
+    } catch (error) {
+      console.error('Update event error:', error);
+      res.status(500).json({ error: 'Failed to update event' });
     }
-
-    res.json({
-      message: `Event '${deleteResult.rows[0].title}' deleted successfully`,
-      eventId: deleteResult.rows[0].id
-    });
-  } catch (err: any) {
-    console.error('Error deleting event:', err);
-    res.status(500).json({ error: 'Internal server error' });
   }
-});
+);
 
-// POST /api/events/:id/register
-router.post('/:id/register', async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const { id } = req.params;
-    const { attendee_name, attendee_email } = req.body;
+// DELETE /api/events/:id - Admin or event owner deletes an event
+router.delete(
+  '/:id',
+  authenticate,
+  async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      if (!canCreateEvents(req)) {
+        res.status(403).json({ error: 'Access denied' });
+        return;
+      }
 
-    if (!attendee_name || !attendee_email) {
-      res.status(400).json({ error: 'attendee_name and attendee_email are required' });
-      return;
+      const existing = await query(
+        'SELECT * FROM events WHERE id = $1',
+        [req.params.id]
+      );
+
+      if (existing.rows.length === 0) {
+        res.status(404).json({ error: 'Event not found' });
+        return;
+      }
+
+      const event = existing.rows[0];
+
+      if (!isAdmin(req) && Number(event.created_by) !== req.user!.userId) {
+        res.status(403).json({
+          error: 'You can only delete events created by you'
+        });
+        return;
+      }
+
+      await query(
+        'DELETE FROM events WHERE id = $1',
+        [req.params.id]
+      );
+
+      res.json({
+        success: true,
+        message: 'Event deleted successfully'
+      });
+    } catch (error) {
+      console.error('Delete event error:', error);
+      res.status(500).json({
+        error: 'Failed to delete event. It may have existing bookings.'
+      });
     }
-
-    const eventCheck = await query('SELECT title FROM events WHERE id = $1', [id]);
-    if (eventCheck.rows.length === 0) {
-      res.status(404).json({ error: 'Event not found' });
-      return;
-    }
-
-    const insertResult = await query(
-      `INSERT INTO registrations (event_id, user_id, attendee_name, attendee_email)
-       VALUES ($1, $2, $3, $4)
-       RETURNING *`,
-      [id, req.user?.userId || null, attendee_name, attendee_email]
-    );
-
-    res.status(201).json({
-      message: `Successfully registered for ${eventCheck.rows[0].title}`,
-      registration: insertResult.rows[0]
-    });
-  } catch (err: any) {
-    res.status(500).json({ error: 'Internal server error' });
   }
-});
+);
 
 export default router;

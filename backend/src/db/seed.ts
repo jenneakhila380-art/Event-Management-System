@@ -51,6 +51,19 @@ export async function initDb() {
       payment_date TIMESTAMP WITH TIME ZONE,
       created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     );
+    CREATE TABLE IF NOT EXISTS payments (
+  id SERIAL PRIMARY KEY,
+  registration_id INTEGER NOT NULL
+    REFERENCES registrations(id) ON DELETE CASCADE,
+  razorpay_order_id VARCHAR(255) UNIQUE NOT NULL,
+  razorpay_payment_id VARCHAR(255),
+  amount INTEGER NOT NULL,
+  currency VARCHAR(10) DEFAULT 'INR',
+  status VARCHAR(30) DEFAULT 'Created',
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+  
 
     ALTER TABLE registrations ADD COLUMN IF NOT EXISTS phone VARCHAR(50);
     ALTER TABLE registrations ADD COLUMN IF NOT EXISTS quantity INTEGER DEFAULT 1;

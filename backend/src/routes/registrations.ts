@@ -27,8 +27,20 @@ router.post('/', authenticate, async (req: AuthRequest, res: Response): Promise<
     }
 
     const event = eventCheck.rows[0];
-    const ticketQuantity = Number(quantity) || 1;
-    const finalPrice = total_price !== undefined ? Number(total_price) : Number(event.price) * ticketQuantity;
+   const ticketQuantity = Number(quantity ?? 1);
+const unitPrice = Number(event.price);
+
+if (!Number.isInteger(ticketQuantity) || ticketQuantity < 1) {
+  res.status(400).json({ error: 'Invalid ticket quantity.' });
+  return;
+}
+
+if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+  res.status(400).json({ error: 'Invalid event price.' });
+  return;
+}
+
+const finalPrice = unitPrice * ticketQuantity;
     const isFree = finalPrice === 0;
     const paymentStatus = isFree ? 'Completed' : 'Pending';
     const paymentMethod = isFree ? 'Free' : null;
@@ -79,68 +91,7 @@ router.post('/', authenticate, async (req: AuthRequest, res: Response): Promise<
   }
 });
 
-// PATCH /api/registrations/:id/pay - Complete payment for booking (Authenticated owner only)
-router.patch('/:id/pay', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const { id } = req.params;
-    const { paymentMethod, transactionId } = req.body;
-    const authUser = req.user;
 
-    if (!authUser) {
-      res.status(401).json({ error: 'Authentication required.' });
-      return;
-    }
-
-    const method = String(paymentMethod || 'UPI').toUpperCase();
-    const txnId = String(transactionId || `TXN-${Date.now().toString().slice(-8)}`);
-    const paymentStatus = method === 'VENUE' ? 'Pending' : 'Completed';
-
-    const updateRes = await query(
-      `UPDATE registrations
-       SET payment_status = $1,
-           payment_method = $2,
-           transaction_id = $3,
-           payment_date = CURRENT_TIMESTAMP
-       WHERE id = $4 AND (user_id = $5 OR LOWER(attendee_email) = LOWER($6))
-       RETURNING *`,
-      [paymentStatus, method, txnId, id, authUser.userId, authUser.email]
-    );
-
-    if (updateRes.rows.length === 0) {
-      res.status(404).json({ error: 'Booking not found or access denied.' });
-      return;
-    }
-
-    const row = updateRes.rows[0];
-    const eventRes = await query('SELECT title, event_date, location, price FROM events WHERE id = $1', [row.event_id]);
-    const event = eventRes.rows[0];
-
-    res.json({
-      message: 'Payment recorded successfully',
-      booking: {
-        bookingId: row.id,
-        eventId: row.event_id,
-        eventTitle: event?.title || 'Event',
-        eventDate: event?.event_date || '',
-        eventLocation: event?.location || '',
-        ticketPrice: Number(event?.price || 0),
-        quantity: row.quantity,
-        totalPrice: Number(row.total_price),
-        attendeeName: row.attendee_name,
-        attendeeEmail: row.attendee_email,
-        attendeePhone: row.phone,
-        paymentStatus: row.payment_status,
-        paymentMethod: row.payment_method,
-        transactionId: row.transaction_id,
-        paymentDate: row.payment_date,
-        bookingDate: row.created_at,
-      }
-    });
-  } catch (err: any) {
-    console.error('Payment update error:', err);
-    res.status(500).json({ error: 'Internal server error' });
-  }
-});
 
 // GET /api/registrations/my-bookings - Fetch bookings strictly for logged-in user
 router.get('/my-bookings', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
