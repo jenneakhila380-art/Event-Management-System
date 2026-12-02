@@ -27,16 +27,9 @@ function formatApplication(row: any) {
 router.post('/apply', async (req: Request, res: Response): Promise<void> => {
   try {
     const {
-      userId,
-      name,
-      email,
-      phone,
-      organization,
-      organizationType,
-      website,
-      experience,
-      description,
-      eventCategories,
+      userId, name, email, phone, organization,
+      organizationType, website, experience,
+      description, eventCategories,
     } = req.body;
 
     const cleanName = String(name || '').trim();
@@ -66,6 +59,7 @@ router.post('/apply', async (req: Request, res: Response): Promise<void> => {
     }
 
     let resolvedUserId = userId ? Number(userId) : null;
+
     if (!resolvedUserId || Number.isNaN(resolvedUserId)) {
       const userRes = await pool.query(
         'SELECT id FROM users WHERE LOWER(email) = $1',
@@ -73,10 +67,11 @@ router.post('/apply', async (req: Request, res: Response): Promise<void> => {
       );
       resolvedUserId = userRes.rows[0]?.id ?? null;
     } else {
-      const userCheck = await pool.query('SELECT id FROM users WHERE id = $1', [resolvedUserId]);
-      if (userCheck.rows.length === 0) {
-        resolvedUserId = null;
-      }
+      const userCheck = await pool.query(
+        'SELECT id FROM users WHERE id = $1',
+        [resolvedUserId]
+      );
+      if (userCheck.rows.length === 0) resolvedUserId = null;
     }
 
     const categoriesArray = Array.isArray(eventCategories)
@@ -103,11 +98,7 @@ router.post('/apply', async (req: Request, res: Response): Promise<void> => {
         updated_at = CURRENT_TIMESTAMP
       RETURNING *`,
       [
-        resolvedUserId,
-        cleanName,
-        cleanEmail,
-        cleanPhone,
-        cleanOrg,
+        resolvedUserId, cleanName, cleanEmail, cleanPhone, cleanOrg,
         String(organizationType || '').trim() || null,
         String(website || '').trim() || null,
         String(experience || '').trim() || null,
@@ -126,10 +117,11 @@ router.post('/apply', async (req: Request, res: Response): Promise<void> => {
   }
 });
 
-// GET /api/organizers/status?email=...
+// GET /api/organizers/status
 router.get('/status', async (req: Request, res: Response): Promise<void> => {
   try {
     const email = String(req.query.email || '').trim().toLowerCase();
+
     if (!email) {
       res.status(400).json({ error: 'Email query parameter is required.' });
       return;
@@ -152,10 +144,11 @@ router.get('/status', async (req: Request, res: Response): Promise<void> => {
   }
 });
 
-// GET /api/organizers/events - Logged-in organizer's events
+// GET /api/organizers/events
 router.get('/events', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user?.userId;
+
     const result = await pool.query(
       `SELECT
          id,
@@ -178,6 +171,7 @@ router.get('/events', authenticate, async (req: AuthRequest, res: Response): Pro
        ORDER BY id DESC`,
       [userId]
     );
+
     res.json({ events: result.rows });
   } catch (error) {
     console.error('Error fetching organizer events:', error);
@@ -185,10 +179,11 @@ router.get('/events', authenticate, async (req: AuthRequest, res: Response): Pro
   }
 });
 
-// GET /api/organizers/bookings - Bookings for logged-in organizer's events
+// GET /api/organizers/bookings
 router.get('/bookings', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user?.userId;
+
     const result = await pool.query(
       `SELECT
          r.id AS "bookingId",
@@ -204,13 +199,16 @@ router.get('/bookings', authenticate, async (req: AuthRequest, res: Response): P
          COALESCE(r.payment_method, 'Standard') AS "paymentMethod",
          r.transaction_id AS "transactionId",
          r.payment_date AS "paymentDate",
-         r.created_at AS "bookingDate"
+         r.created_at AS "bookingDate",
+         COALESCE(r.checked_in, false) AS "checkedIn",
+         r.checked_in_at AS "checkedInAt"
        FROM registrations r
        JOIN events e ON r.event_id = e.id
        WHERE e.created_by = $1
        ORDER BY r.created_at DESC`,
       [userId]
     );
+
     res.json({ bookings: result.rows });
   } catch (error) {
     console.error('Error fetching organizer bookings:', error);
@@ -218,7 +216,7 @@ router.get('/bookings', authenticate, async (req: AuthRequest, res: Response): P
   }
 });
 
-// GET /api/organizers/dashboard - Combined events + bookings for organizer dashboard & reports
+// GET /api/organizers/dashboard
 router.get('/dashboard', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = req.user?.userId;
@@ -259,7 +257,9 @@ router.get('/dashboard', authenticate, async (req: AuthRequest, res: Response): 
          COALESCE(r.payment_method, 'Standard') AS "paymentMethod",
          r.transaction_id AS "transactionId",
          r.payment_date AS "paymentDate",
-         r.created_at AS "bookingDate"
+         r.created_at AS "bookingDate",
+         COALESCE(r.checked_in, false) AS "checkedIn",
+         r.checked_in_at AS "checkedInAt"
        FROM registrations r
        JOIN events e ON r.event_id = e.id
        WHERE e.created_by = $1

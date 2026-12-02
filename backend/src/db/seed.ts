@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 
 export async function initDb() {
   console.log('Initializing database tables...');
-  
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS users (
       id SERIAL PRIMARY KEY,
@@ -49,22 +49,12 @@ export async function initDb() {
       payment_method VARCHAR(50) DEFAULT 'Free',
       transaction_id VARCHAR(100),
       payment_date TIMESTAMP WITH TIME ZONE,
+      checked_in BOOLEAN DEFAULT false,
+      checked_in_at TIMESTAMP WITH TIME ZONE,
       created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     );
-    CREATE TABLE IF NOT EXISTS payments (
-  id SERIAL PRIMARY KEY,
-  registration_id INTEGER NOT NULL
-    REFERENCES registrations(id) ON DELETE CASCADE,
-  razorpay_order_id VARCHAR(255) UNIQUE NOT NULL,
-  razorpay_payment_id VARCHAR(255),
-  amount INTEGER NOT NULL,
-  currency VARCHAR(10) DEFAULT 'INR',
-  status VARCHAR(30) DEFAULT 'Created',
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-  
 
+    -- Add missing registration columns safely
     ALTER TABLE registrations ADD COLUMN IF NOT EXISTS phone VARCHAR(50);
     ALTER TABLE registrations ADD COLUMN IF NOT EXISTS quantity INTEGER DEFAULT 1;
     ALTER TABLE registrations ADD COLUMN IF NOT EXISTS total_price NUMERIC(10, 2) DEFAULT 0.00;
@@ -72,6 +62,23 @@ export async function initDb() {
     ALTER TABLE registrations ADD COLUMN IF NOT EXISTS payment_method VARCHAR(50) DEFAULT 'Free';
     ALTER TABLE registrations ADD COLUMN IF NOT EXISTS transaction_id VARCHAR(100);
     ALTER TABLE registrations ADD COLUMN IF NOT EXISTS payment_date TIMESTAMP WITH TIME ZONE;
+
+    -- QR check-in columns
+    ALTER TABLE registrations ADD COLUMN IF NOT EXISTS checked_in BOOLEAN DEFAULT false;
+    ALTER TABLE registrations ADD COLUMN IF NOT EXISTS checked_in_at TIMESTAMP WITH TIME ZONE;
+
+    CREATE TABLE IF NOT EXISTS payments (
+      id SERIAL PRIMARY KEY,
+      registration_id INTEGER NOT NULL
+        REFERENCES registrations(id) ON DELETE CASCADE,
+      razorpay_order_id VARCHAR(255) UNIQUE NOT NULL,
+      razorpay_payment_id VARCHAR(255),
+      amount INTEGER NOT NULL,
+      currency VARCHAR(10) DEFAULT 'INR',
+      status VARCHAR(30) DEFAULT 'Created',
+      created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    );
 
     CREATE TABLE IF NOT EXISTS categories (
       id SERIAL PRIMARY KEY,
@@ -110,7 +117,9 @@ export async function initDb() {
       updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     );
 
-    UPDATE users SET role = 'admin' WHERE email = 'admin@eventify.com' AND role != 'admin';
+    UPDATE users
+    SET role = 'admin'
+    WHERE email = 'admin@eventify.com' AND role != 'admin';
 
     INSERT INTO categories (name, description, icon)
     VALUES
@@ -129,22 +138,26 @@ export async function seedDb() {
   await initDb();
 
   const userCheck = await pool.query('SELECT COUNT(*) FROM users');
+
   if (parseInt(userCheck.rows[0].count, 10) === 0) {
     const defaultPassword = await bcrypt.hash('password123', 10);
+
     await pool.query(`
       INSERT INTO users (name, email, password_hash, role)
-      VALUES 
+      VALUES
         ('Admin User', 'admin@eventify.com', $1, 'admin'),
         ('Test Attendee', 'user@eventify.com', $1, 'attendee')
     `, [defaultPassword]);
+
     console.log('Seeded demo users.');
   }
 
   const eventCheck = await pool.query('SELECT COUNT(*) FROM events');
+
   if (parseInt(eventCheck.rows[0].count, 10) === 0) {
     await pool.query(`
       INSERT INTO events (title, category, event_date, location, price, is_featured, description)
-      VALUES 
+      VALUES
         ('Future Tech Summit', 'technology', 'DEC 15, 2026', 'Hyderabad, India', 299, true, 'Explore the future of AI, cloud, and modern software technologies with industry leaders.'),
         ('Live Music Night', 'music', 'DEC 20, 2026', 'Hyderabad, India', 499, true, 'An unforgettable night of indie rock, electronic fusion, and live acoustics.'),
         ('Creative Design Workshop', 'education', 'DEC 25, 2026', 'Hyderabad, India', 0, true, 'Hands-on UI/UX and product design workshop for aspiring designers.'),
@@ -152,6 +165,7 @@ export async function seedDb() {
         ('Startup Networking Meet', 'business', 'JAN 10, 2027', 'Chennai, India', 799, false, 'Connect with founders, investors, and innovators in the startup ecosystem.'),
         ('Web Development Bootcamp', 'technology', 'JAN 15, 2027', 'Pune, India', 0, false, 'Full stack web development crash course covering modern frameworks and APIs.');
     `);
+
     console.log('Seeded 6 Eventify events matching UI.');
   }
 }

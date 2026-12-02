@@ -15,6 +15,7 @@ import organizersRoutes from './routes/organizers';
 import categoriesRoutes from './routes/categories';
 import reportsRoutes from './routes/reports';
 import paymentsRoutes from './routes/payments';
+import checkinRoutes from './routes/checkin';
 
 import { swaggerSpec } from './swagger';
 
@@ -64,6 +65,7 @@ app.use('/api/categories', categoriesRoutes);
 app.use('/api/reports', reportsRoutes);
 app.use('/api/payments', paymentsRoutes);
 app.use('/api/events', eventImagesRoutes);
+app.use('/api/checkin',checkinRoutes);
 
 // Root route redirects to Swagger UI
 app.get('/', (_req, res) => {

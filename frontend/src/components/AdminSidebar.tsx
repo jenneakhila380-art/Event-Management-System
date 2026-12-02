@@ -65,6 +65,12 @@ function AdminSidebar() {
           <span>Reported Content</span>
         </NavLink>
 
+        {/* QR Scanner */}
+        <NavLink to="/admin/qr-scanner">
+          <span className="material-symbols-outlined sidebar-icon">qr_code_scanner</span>
+          <span>QR Scanner</span>
+        </NavLink>
+
       </nav>
 
       {/* Bottom Section */}

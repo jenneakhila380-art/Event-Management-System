@@ -1,109 +1,263 @@
+/*EVENTIFY - ORGANIZER CREATE EVENT */
+
 .organizer-add-event-layout {
   min-height: 100vh;
   display: flex;
-  background: #f1f5f9;
+  background:
+    radial-gradient(circle at 85% 5%, rgba(124, 58, 237, 0.10), transparent 28%),
+    #080b18;
+  color: #f8fafc;
+  font-family: 'Inter', sans-serif;
 }
 
 .organizer-add-event-content {
   flex: 1;
   min-width: 0;
-  padding: 35px;
+  padding: 42px;
   box-sizing: border-box;
 }
 
+/* PAGE HEADING */
+
 .organizer-add-event-content h1 {
-  color: #172554;
-  font-size: 28px;
-  margin-bottom: 8px;
+  color: #f8fafc;
+  font-size: 32px;
+  font-weight: 750;
+  letter-spacing: -0.7px;
+  margin: 0 0 10px;
 }
 
 .organizer-add-event-content > p {
-  color: #64748b;
-  margin-bottom: 25px;
+  color: #94a3b8;
+  font-size: 14px;
+  margin: 0 0 32px;
+  line-height: 1.7;
 }
 
+/* FORM CONTAINER */
+
 .organizer-add-event-form {
-  max-width: 850px;
-  background: #fff;
-  padding: 30px;
-  border-radius: 12px;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+  width: 100%;
+  max-width: 950px;
+  box-sizing: border-box;
+  background: linear-gradient(145deg, #151b30, #101526);
+  border: 1px solid rgba(148, 163, 184, 0.13);
+  padding: 35px;
+  border-radius: 18px;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.22);
 }
+
+/* LABELS */
 
 .organizer-add-event-form label {
   display: block;
-  color: #334155;
-  font-weight: 600;
-  margin: 18px 0 8px;
+  color: #e2e8f0;
+  font-size: 13px;
+  font-weight: 650;
+  margin: 21px 0 9px;
 }
+
+/* INPUTS */
 
 .organizer-add-event-form input,
 .organizer-add-event-form select,
 .organizer-add-event-form textarea {
+  display: block;
   width: 100%;
-  padding: 13px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  font-size: 15px;
+  padding: 14px 15px;
+  border: 1px solid #303b53;
+  border-radius: 10px;
+  font-size: 14px;
   box-sizing: border-box;
-  background: #fff;
+  background: #0b1020;
+  color: #f8fafc;
   outline: none;
+  transition: all 0.25s ease;
+}
+
+.organizer-add-event-form input::placeholder,
+.organizer-add-event-form textarea::placeholder {
+  color: #64748b;
 }
 
 .organizer-add-event-form input:focus,
 .organizer-add-event-form select:focus,
 .organizer-add-event-form textarea:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
 }
+
+/* SELECT */
+
+.organizer-add-event-form select {
+  cursor: pointer;
+}
+
+.organizer-add-event-form select option {
+  background: #111629;
+  color: #f8fafc;
+}
+
+/* TEXTAREA */
 
 .organizer-add-event-form textarea {
   resize: vertical;
+  min-height: 125px;
   font-family: inherit;
+  line-height: 1.7;
 }
+
+/* DATE AND TIME ROW */
 
 .organizer-time-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 20px;
+  gap: 22px;
 }
 
+/* BUTTONS */
+
 .organizer-add-event-form button {
-  padding: 13px 22px;
-  margin: 22px 10px 0 0;
-  border: none;
-  border-radius: 8px;
-  background: #2563eb;
+  padding: 14px 25px;
+  margin: 25px 12px 0 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #9333ea, #6d28d9);
   color: white;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 650;
   cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 6px 18px rgba(124, 58, 237, 0.2);
 }
 
 .organizer-add-event-form button:hover {
-  background: #1d4ed8;
+  background: linear-gradient(135deg, #a855f7, #7c3aed);
+  transform: translateY(-2px);
+  box-shadow: 0 9px 22px rgba(124, 58, 237, 0.3);
 }
 
 .organizer-add-event-form .organizer-cancel-btn {
-  background: #e2e8f0;
-  color: #334155;
+  background: rgba(148, 163, 184, 0.10);
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, 0.2);
+  box-shadow: none;
 }
 
 .organizer-add-event-form .organizer-cancel-btn:hover {
-  background: #cbd5e1;
+  background: rgba(148, 163, 184, 0.2);
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: none;
+}
+
+/* FILE INPUT */
+
+.organizer-add-event-form input[type="file"] {
+  padding: 12px;
+  cursor: pointer;
+  color: #cbd5e1;
+}
+
+.organizer-add-event-form input[type="file"]::file-selector-button {
+  background: #292044;
+  color: #c4b5fd;
+  border: 1px solid rgba(167, 139, 250, 0.25);
+  border-radius: 7px;
+  padding: 9px 13px;
+  margin-right: 12px;
+  cursor: pointer;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 900px) {
+  .organizer-add-event-content {
+    padding: 30px;
+  }
+
+  .organizer-add-event-form {
+    padding: 27px;
+  }
 }
 
 @media (max-width: 700px) {
   .organizer-add-event-content {
-    padding: 20px;
+    padding: 22px 16px;
+  }
+
+  .organizer-add-event-content h1 {
+    font-size: 27px;
   }
 
   .organizer-add-event-form {
-    padding: 20px;
+    padding: 21px;
   }
 
   .organizer-time-row {
     grid-template-columns: 1fr;
     gap: 0;
   }
+}
+
+@media (max-width: 420px) {
+  .organizer-add-event-form button {
+    width: 100%;
+    margin-right: 0;
+  }
+}
+/* ORGANIZER EVENT IMAGE UPLOAD */
+
+.organizer-image-upload {
+  width: 100%;
+  margin-top: 5px;
+}
+
+.organizer-image-upload input[type="file"] {
+  width: 100%;
+  padding: 16px;
+  border: 1px dashed #8b5cf6;
+  border-radius: 12px;
+  background: rgba(139, 92, 246, 0.07);
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.organizer-image-help {
+  color: #94a3b8;
+  font-size: 12px;
+  margin: 10px 0 15px;
+}
+
+.organizer-image-preview {
+  margin-top: 18px;
+  padding: 15px;
+  background: #0b1020;
+  border: 1px solid rgba(167, 139, 250, 0.2);
+  border-radius: 12px;
+}
+
+.organizer-image-preview img {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  max-height: 260px;
+  object-fit: contain;
+  border-radius: 9px;
+  margin-bottom: 15px;
+}
+
+.organizer-image-preview .organizer-remove-image-btn {
+  margin: 0;
+  padding: 10px 16px;
+  background: rgba(220, 38, 38, 0.15);
+  color: #fca5a5;
+  border: 1px solid rgba(248, 113, 113, 0.25);
+  box-shadow: none;
+}
+
+.organizer-image-preview .organizer-remove-image-btn:hover {
+  background: #dc2626;
+  color: white;
+  transform: translateY(-2px);
 }

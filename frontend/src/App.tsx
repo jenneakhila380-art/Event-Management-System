@@ -23,6 +23,7 @@ import ManageOrganizers from './pages/ManageOrganizers';
 import ManageCategories from './pages/ManageCategories';
 import ManagePayments from './pages/ManagePayments';
 import ReportedContent from './pages/ReportedContent';
+import AdminQRScanner from './pages/AdminQRScanner'
 
 import OrganizerRegister from './pages/OrganizerRegister';
 import BecomeOrganizer from './pages/BecomeOrganizer';
@@ -138,6 +139,8 @@ export const App: React.FC = () => {
           />
           <Route path="/admin-login"
           element={<AdminLogin />} />
+          <Route path="/admin/qr-scanner"
+          element={<AdminQRScanner />} />
         </Routes>
       </main>
 
