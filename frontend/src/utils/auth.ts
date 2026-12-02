@@ -19,6 +19,21 @@ export const getAuthToken = (): string | null => {
   return localStorage.getItem('eventify_token');
 };
 
+export const isAuthenticatedUser = (): boolean => {
+  const user = getAuthUser();
+  const token = getAuthToken();
+  if (!user || !token) return false;
+  if (
+    token === 'guest-mock-token' ||
+    token === 'google-mock-token' ||
+    token === 'demo-offline-token' ||
+    user.email === 'guest@eventify.com'
+  ) {
+    return false;
+  }
+  return true;
+};
+
 export const setAuthSession = (token: string, user: AuthUser) => {
   localStorage.setItem('eventify_token', token);
   localStorage.setItem('eventify_user', JSON.stringify(user));

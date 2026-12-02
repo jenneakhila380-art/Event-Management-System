@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { getAuthToken, isAuthenticatedUser } from '../utils/auth';
 
 function Payment() {
   const navigate = useNavigate();
   const location = useLocation();
+  const loggedIn = isAuthenticatedUser();
 
   const booking = location.state?.booking;
 
@@ -13,6 +15,19 @@ function Payment() {
   const [cardExpiry, setCardExpiry] = useState('');
   const [cardCvv, setCardCvv] = useState('');
   const [processing, setProcessing] = useState(false);
+
+  useEffect(() => {
+    if (!loggedIn) {
+      navigate('/login', {
+        replace: true,
+        state: { message: 'Please log in to complete ticket payment.' },
+      });
+    }
+  }, [loggedIn, navigate]);
+
+  if (!loggedIn) {
+    return null;
+  }
 
   if (!booking) {
     return (
@@ -35,12 +50,16 @@ function Payment() {
     setProcessing(true);
 
     try {
+      const token = getAuthToken();
       const transactionId = `TXN-${Date.now().toString().slice(-8)}`;
       const response = await fetch(
         `http://localhost:5001/api/registrations/${booking.bookingId}/pay`,
         {
           method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
           body: JSON.stringify({
             paymentMethod: paymentMethod.toUpperCase(),
             transactionId,
@@ -104,11 +123,10 @@ function Payment() {
               <button
                 type="button"
                 onClick={() => setPaymentMethod('upi')}
-                className={`p-3 rounded-2xl border text-center transition-all flex flex-col items-center gap-1.5 ${
-                  paymentMethod === 'upi'
-                    ? 'border-primary bg-primary/10 text-primary shadow-sm'
-                    : 'border-outline/15 bg-surface-container-lowest/60 text-on-surface-variant hover:border-outline/30'
-                }`}
+                className={`p-3 rounded-2xl border text-center transition-all flex flex-col items-center gap-1.5 ${paymentMethod === 'upi'
+                  ? 'border-primary bg-primary/10 text-primary shadow-sm'
+                  : 'border-outline/15 bg-surface-container-lowest/60 text-on-surface-variant hover:border-outline/30'
+                  }`}
               >
                 <span className="material-symbols-outlined text-2xl">qr_code_scanner</span>
                 <span className="text-xs font-semibold">UPI / QR</span>
@@ -117,11 +135,10 @@ function Payment() {
               <button
                 type="button"
                 onClick={() => setPaymentMethod('card')}
-                className={`p-3 rounded-2xl border text-center transition-all flex flex-col items-center gap-1.5 ${
-                  paymentMethod === 'card'
-                    ? 'border-primary bg-primary/10 text-primary shadow-sm'
-                    : 'border-outline/15 bg-surface-container-lowest/60 text-on-surface-variant hover:border-outline/30'
-                }`}
+                className={`p-3 rounded-2xl border text-center transition-all flex flex-col items-center gap-1.5 ${paymentMethod === 'card'
+                  ? 'border-primary bg-primary/10 text-primary shadow-sm'
+                  : 'border-outline/15 bg-surface-container-lowest/60 text-on-surface-variant hover:border-outline/30'
+                  }`}
               >
                 <span className="material-symbols-outlined text-2xl">credit_card</span>
                 <span className="text-xs font-semibold">Card</span>
@@ -130,11 +147,10 @@ function Payment() {
               <button
                 type="button"
                 onClick={() => setPaymentMethod('netbanking')}
-                className={`p-3 rounded-2xl border text-center transition-all flex flex-col items-center gap-1.5 ${
-                  paymentMethod === 'netbanking'
-                    ? 'border-primary bg-primary/10 text-primary shadow-sm'
-                    : 'border-outline/15 bg-surface-container-lowest/60 text-on-surface-variant hover:border-outline/30'
-                }`}
+                className={`p-3 rounded-2xl border text-center transition-all flex flex-col items-center gap-1.5 ${paymentMethod === 'netbanking'
+                  ? 'border-primary bg-primary/10 text-primary shadow-sm'
+                  : 'border-outline/15 bg-surface-container-lowest/60 text-on-surface-variant hover:border-outline/30'
+                  }`}
               >
                 <span className="material-symbols-outlined text-2xl">account_balance</span>
                 <span className="text-xs font-semibold">NetBanking</span>
@@ -143,11 +159,10 @@ function Payment() {
               <button
                 type="button"
                 onClick={() => setPaymentMethod('venue')}
-                className={`p-3 rounded-2xl border text-center transition-all flex flex-col items-center gap-1.5 ${
-                  paymentMethod === 'venue'
-                    ? 'border-primary bg-primary/10 text-primary shadow-sm'
-                    : 'border-outline/15 bg-surface-container-lowest/60 text-on-surface-variant hover:border-outline/30'
-                }`}
+                className={`p-3 rounded-2xl border text-center transition-all flex flex-col items-center gap-1.5 ${paymentMethod === 'venue'
+                  ? 'border-primary bg-primary/10 text-primary shadow-sm'
+                  : 'border-outline/15 bg-surface-container-lowest/60 text-on-surface-variant hover:border-outline/30'
+                  }`}
               >
                 <span className="material-symbols-outlined text-2xl">store</span>
                 <span className="text-xs font-semibold">At Venue</span>

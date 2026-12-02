@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { INITIAL_EVENTS } from '../data/mockEvents';
 import { EventItem } from '../types/event';
-import { getAuthUser } from '../utils/auth';
+import { getAuthUser, isAuthenticatedUser } from '../utils/auth';
 
 function EventDetails() {
   const { eventId } = useParams();
@@ -57,6 +57,20 @@ function EventDetails() {
   }
 
   const priceNum = Number(event.price);
+  const loggedIn = isAuthenticatedUser();
+
+  const handleReserveClick = () => {
+    if (!loggedIn) {
+      navigate('/login', {
+        state: {
+          from: `/book-ticket/${event.id}`,
+          message: 'Please log in with your account to book tickets for this event.',
+        },
+      });
+      return;
+    }
+    navigate(`/book-ticket/${event.id}`);
+  };
 
   const handleReportSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -232,11 +246,11 @@ function EventDetails() {
               </div>
 
               <button
-                onClick={() => navigate(`/book-ticket/${event.id}`)}
-                className="w-full mt-6 py-3.5 rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary-container font-bold text-sm shadow-[0_0_20px_rgba(160,120,255,0.35)] hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+                onClick={handleReserveClick}
+                className="w-full mt-6 py-3.5 rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary-container font-bold text-sm shadow-[0_0_20px_rgba(160,120,255,0.35)] hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>Reserve Tickets</span>
-                <span className="material-symbols-outlined text-sm">arrow_forward</span>
+                <span>{loggedIn ? 'Reserve Tickets' : 'Sign in to Book Tickets'}</span>
+                <span className="material-symbols-outlined text-sm">{loggedIn ? 'arrow_forward' : 'login'}</span>
               </button>
 
               <div className="mt-4 pt-4 border-t border-outline/10 flex items-center justify-center gap-4 text-[11px] text-outline">

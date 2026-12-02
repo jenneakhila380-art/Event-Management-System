@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { getAuthUser } from '../utils/auth';
+import { getAuthUser, getAuthToken, isAuthenticatedUser } from '../utils/auth';
 import { QRCodeSVG } from 'qrcode.react';
 
 interface Booking {
@@ -21,6 +21,7 @@ interface Booking {
 function MyBookings() {
   const navigate = useNavigate();
   const currentUser = getAuthUser();
+  const loggedIn = isAuthenticatedUser();
 
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -30,8 +31,10 @@ function MyBookings() {
     setLoading(true);
 
     try {
-      const emailParam = currentUser?.email ? `?email=${encodeURIComponent(currentUser.email)}` : '';
-      const response = await fetch(`http://localhost:5001/api/registrations/my-bookings${emailParam}`);
+      const token = getAuthToken();
+      const response = await fetch('http://localhost:5001/api/registrations/my-bookings', {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
 
       if (response.ok) {
         const data = await response.json();
@@ -65,15 +68,27 @@ function MyBookings() {
   };
 
   useEffect(() => {
+    if (!loggedIn) {
+      navigate('/login', {
+        replace: true,
+        state: {
+          from: '/my-bookings',
+          message: 'Please log in with your account to view your event passes.',
+        },
+      });
+      return;
+    }
     fetchBookings();
-  }, [currentUser?.email]);
+  }, [loggedIn, currentUser?.email]);
 
   const handleCancelBooking = async (bookingId: number) => {
     if (!window.confirm('Are you sure you want to cancel this booking?')) return;
 
     try {
+      const token = getAuthToken();
       const response = await fetch(`http://localhost:5001/api/registrations/${bookingId}`, {
         method: 'DELETE',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (!response.ok) {
         alert('Could not cancel booking on the server.');
@@ -89,6 +104,10 @@ function MyBookings() {
       alert('Unable to reach server to cancel booking.');
     }
   };
+
+  if (!loggedIn) {
+    return null;
+  }
 
   return (
     <div className="relative pt-28 pb-20 min-h-screen">

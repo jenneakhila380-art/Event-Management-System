@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { getAuthUser, getAuthToken, clearAuthSession, AuthUser } from '../utils/auth';
+import { getAuthUser, getAuthToken, clearAuthSession, isAuthenticatedUser, AuthUser } from '../utils/auth';
 import { useTheme } from '../context/ThemeContext';
 
 export const Navbar: React.FC = () => {
@@ -127,7 +127,7 @@ export const Navbar: React.FC = () => {
               Categories
             </a>
 
-            {user && (
+            {isAuthenticatedUser() && (
               <Link
                 to="/my-bookings"
                 className={`transition-colors ${isActive('/my-bookings') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
@@ -240,7 +240,7 @@ export const Navbar: React.FC = () => {
           <Link to="/" onClick={closeMenu} className="block text-sm py-1.5 text-gray-800 dark:text-on-surface">Home</Link>
           <Link to="/events" onClick={closeMenu} className="block text-sm py-1.5 text-gray-800 dark:text-on-surface">Explore Events</Link>
           <a href="/#categories" onClick={closeMenu} className="block text-sm py-1.5 text-gray-800 dark:text-on-surface">Categories</a>
-          {user && (
+          {isAuthenticatedUser() && (
             <Link to="/my-bookings" onClick={closeMenu} className="block text-sm py-1.5 text-gray-800 dark:text-on-surface">My Bookings</Link>
           )}
           {user && user.email !== 'guest@eventify.com' && user.role !== 'admin' && !isApprovedOrganizer && (

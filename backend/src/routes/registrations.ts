@@ -1,12 +1,19 @@
-import { Router, Request, Response } from 'express';
+import { Router, Response } from 'express';
 import { query } from '../db';
+import { authenticate, AuthRequest } from '../middleware/auth';
 
 const router = Router();
 
-// POST /api/registrations - Create booking
-router.post('/', async (req: Request, res: Response): Promise<void> => {
+// POST /api/registrations - Create booking (Authenticated users only)
+router.post('/', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const { event_id, attendee_name, attendee_email, phone, quantity, total_price, user_id } = req.body;
+    const { event_id, attendee_name, attendee_email, phone, quantity, total_price } = req.body;
+    const authUser = req.user;
+
+    if (!authUser) {
+      res.status(401).json({ error: 'Please log in to book tickets.' });
+      return;
+    }
 
     if (!event_id || !attendee_name || !attendee_email) {
       res.status(400).json({ error: 'event_id, attendee_name, and attendee_email are required' });
@@ -19,14 +26,6 @@ router.post('/', async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    let resolvedUserId: number | null = null;
-    if (user_id && !Number.isNaN(Number(user_id))) {
-      const userCheck = await query('SELECT id FROM users WHERE id = $1', [Number(user_id)]);
-      if (userCheck.rows.length > 0) {
-        resolvedUserId = userCheck.rows[0].id;
-      }
-    }
-
     const event = eventCheck.rows[0];
     const ticketQuantity = Number(quantity) || 1;
     const finalPrice = total_price !== undefined ? Number(total_price) : Number(event.price) * ticketQuantity;
@@ -34,7 +33,6 @@ router.post('/', async (req: Request, res: Response): Promise<void> => {
     const paymentStatus = isFree ? 'Completed' : 'Pending';
     const paymentMethod = isFree ? 'Free' : null;
     const transactionId = isFree ? `FREE-${Date.now().toString().slice(-8)}` : null;
-
     const paymentDate = isFree ? new Date() : null;
 
     const result = await query(
@@ -46,7 +44,7 @@ router.post('/', async (req: Request, res: Response): Promise<void> => {
        RETURNING *`,
       [
         event_id,
-        resolvedUserId,
+        authUser.userId,
         attendee_name.trim(),
         attendee_email.trim().toLowerCase(),
         phone || null,
@@ -81,11 +79,17 @@ router.post('/', async (req: Request, res: Response): Promise<void> => {
   }
 });
 
-// PATCH /api/registrations/:id/pay - Complete payment for booking
-router.patch('/:id/pay', async (req: Request, res: Response): Promise<void> => {
+// PATCH /api/registrations/:id/pay - Complete payment for booking (Authenticated owner only)
+router.patch('/:id/pay', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { id } = req.params;
     const { paymentMethod, transactionId } = req.body;
+    const authUser = req.user;
+
+    if (!authUser) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
 
     const method = String(paymentMethod || 'UPI').toUpperCase();
     const txnId = String(transactionId || `TXN-${Date.now().toString().slice(-8)}`);
@@ -97,13 +101,13 @@ router.patch('/:id/pay', async (req: Request, res: Response): Promise<void> => {
            payment_method = $2,
            transaction_id = $3,
            payment_date = CURRENT_TIMESTAMP
-       WHERE id = $4
+       WHERE id = $4 AND (user_id = $5 OR LOWER(attendee_email) = LOWER($6))
        RETURNING *`,
-      [paymentStatus, method, txnId, id]
+      [paymentStatus, method, txnId, id, authUser.userId, authUser.email]
     );
 
     if (updateRes.rows.length === 0) {
-      res.status(404).json({ error: 'Booking not found' });
+      res.status(404).json({ error: 'Booking not found or access denied.' });
       return;
     }
 
@@ -138,37 +142,31 @@ router.patch('/:id/pay', async (req: Request, res: Response): Promise<void> => {
   }
 });
 
-// GET /api/registrations/my-bookings
-router.get('/my-bookings', async (req: Request, res: Response): Promise<void> => {
+// GET /api/registrations/my-bookings - Fetch bookings strictly for logged-in user
+router.get('/my-bookings', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const { email, userId } = req.query;
-
-    let sql = `
-      SELECT r.id as "bookingId", r.event_id as "eventId", r.attendee_name as "attendeeName",
-             r.attendee_email as "attendeeEmail", r.phone, r.quantity, r.total_price as "totalPrice",
-             COALESCE(r.payment_status, 'Completed') as "paymentStatus",
-             COALESCE(r.payment_method, 'Standard') as "paymentMethod",
-             r.transaction_id as "transactionId",
-             r.payment_date as "paymentDate",
-             r.created_at as "bookingDate",
-             e.title as "eventTitle", e.event_date as "eventDate", e.location as "eventLocation",
-             e.price as "ticketPrice", e.category
-      FROM registrations r
-      JOIN events e ON r.event_id = e.id
-    `;
-    const params: any[] = [];
-
-    if (email && typeof email === 'string') {
-      sql += ` WHERE LOWER(r.attendee_email) = $1 ORDER BY r.created_at DESC`;
-      params.push(email.trim().toLowerCase());
-    } else if (userId) {
-      sql += ` WHERE r.user_id = $1 ORDER BY r.created_at DESC`;
-      params.push(Number(userId));
-    } else {
-      sql += ` ORDER BY r.created_at DESC LIMIT 50`;
+    const authUser = req.user;
+    if (!authUser) {
+      res.status(401).json({ error: 'Please log in to view your bookings.' });
+      return;
     }
 
-    const result = await query(sql, params);
+    const result = await query(
+      `SELECT r.id as "bookingId", r.event_id as "eventId", r.attendee_name as "attendeeName",
+              r.attendee_email as "attendeeEmail", r.phone, r.quantity, r.total_price as "totalPrice",
+              COALESCE(r.payment_status, 'Completed') as "paymentStatus",
+              COALESCE(r.payment_method, 'Standard') as "paymentMethod",
+              r.transaction_id as "transactionId",
+              r.payment_date as "paymentDate",
+              r.created_at as "bookingDate",
+              e.title as "eventTitle", e.event_date as "eventDate", e.location as "eventLocation",
+              e.price as "ticketPrice", e.category
+       FROM registrations r
+       JOIN events e ON r.event_id = e.id
+       WHERE r.user_id = $1 OR LOWER(r.attendee_email) = LOWER($2)
+       ORDER BY r.created_at DESC`,
+      [authUser.userId, authUser.email]
+    );
 
     res.json({
       count: result.rows.length,
@@ -180,15 +178,26 @@ router.get('/my-bookings', async (req: Request, res: Response): Promise<void> =>
   }
 });
 
-// DELETE /api/registrations/:id
-router.delete('/:id', async (req: Request, res: Response): Promise<void> => {
+// DELETE /api/registrations/:id - Cancel a booking (Authenticated owner only)
+router.delete('/:id', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { id } = req.params;
+    const authUser = req.user;
 
-    const deleteResult = await query('DELETE FROM registrations WHERE id = $1 RETURNING id', [id]);
+    if (!authUser) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+
+    const deleteResult = await query(
+      `DELETE FROM registrations
+       WHERE id = $1 AND (user_id = $2 OR LOWER(attendee_email) = LOWER($3))
+       RETURNING id`,
+      [id, authUser.userId, authUser.email]
+    );
 
     if (deleteResult.rows.length === 0) {
-      res.status(404).json({ error: 'Booking not found' });
+      res.status(404).json({ error: 'Booking not found or access denied.' });
       return;
     }
 

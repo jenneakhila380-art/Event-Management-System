@@ -1,9 +1,13 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { setAuthSession, loginAsGuest, loginWithGoogle } from '../utils/auth';
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectState = location.state as { from?: string; message?: string } | null;
+  const redirectTo = redirectState?.from || '/events';
+  const infoMsg = redirectState?.message || '';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -44,7 +48,7 @@ const Login: React.FC = () => {
       localStorage.setItem('token', data.token);
       localStorage.setItem('user', JSON.stringify(data.user));
 
-      navigate('/events');
+      navigate(redirectTo, { replace: true });
     } catch (err: any) {
       // Graceful offline fallback: if backend is unreachable, offer demo/guest login
       if (err.message?.includes('Failed to fetch') || err.name === 'TypeError') {
@@ -57,7 +61,7 @@ const Login: React.FC = () => {
         setAuthSession('demo-offline-token', demoUser);
         localStorage.setItem('token', 'demo-offline-token');
         localStorage.setItem('user', JSON.stringify(demoUser));
-        navigate('/events');
+        navigate(redirectTo, { replace: true });
         return;
       }
       setErrorMsg(err.message || 'Login failed. Please check your credentials.');
@@ -81,6 +85,20 @@ const Login: React.FC = () => {
       <div className="auth-card">
         <h1>Welcome Back!</h1>
         <p>Login to continue your Eventify journey.</p>
+
+        {infoMsg && !errorMsg && (
+          <div style={{
+            background: 'rgba(139, 92, 246, 0.14)',
+            border: '1px solid rgba(139, 92, 246, 0.35)',
+            color: '#a78bfa',
+            padding: '10px 14px',
+            borderRadius: '8px',
+            fontSize: '14px',
+            marginBottom: '16px'
+          }}>
+            {infoMsg}
+          </div>
+        )}
 
         {errorMsg && (
           <div style={{
@@ -144,7 +162,7 @@ const Login: React.FC = () => {
         </form>
 
         <p className="auth-switch">
-          Don't have an account? <Link to="/register">Register</Link>
+          Don't have an account? <Link to="/register" state={redirectState}>Register</Link>
         </p>
       </div>
     </div>

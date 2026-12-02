@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { INITIAL_EVENTS } from '../data/mockEvents';
 import { EventItem } from '../types/event';
-import { getAuthUser } from '../utils/auth';
+import { getAuthUser, getAuthToken, isAuthenticatedUser } from '../utils/auth';
 
 function BookTicket() {
   const { eventId } = useParams();
@@ -18,8 +18,20 @@ function BookTicket() {
   const [phone, setPhone] = useState('');
 
   const currentUser = getAuthUser();
+  const loggedIn = isAuthenticatedUser();
 
   useEffect(() => {
+    if (!loggedIn) {
+      navigate('/login', {
+        replace: true,
+        state: {
+          from: `/book-ticket/${eventId}`,
+          message: 'Please log in with your account to book tickets.',
+        },
+      });
+      return;
+    }
+
     if (currentUser) {
       setName(currentUser.name);
       setEmail(currentUser.email);
@@ -37,6 +49,10 @@ function BookTicket() {
         setLoading(false);
       });
   }, [eventId]);
+
+  if (!loggedIn) {
+    return null;
+  }
 
   if (loading) {
     return (
@@ -60,6 +76,16 @@ function BookTicket() {
 
   const handleBooking = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!loggedIn) {
+      navigate('/login', {
+        state: {
+          from: `/book-ticket/${event.id}`,
+          message: 'Please log in to book tickets.',
+        },
+      });
+      return;
+    }
+
     setSubmitting(true);
 
     const bookingPayload = {
@@ -69,15 +95,18 @@ function BookTicket() {
       phone: phone.trim(),
       quantity,
       total_price: totalPrice,
-      user_id: currentUser?.id || null,
     };
 
     let confirmedBooking: any = null;
 
     try {
+      const token = getAuthToken();
       const response = await fetch('http://localhost:5001/api/registrations', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify(bookingPayload),
       });
 

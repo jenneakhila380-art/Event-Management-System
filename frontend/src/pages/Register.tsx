@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   setAuthSession,
   loginAsGuest,
@@ -8,6 +8,9 @@ import {
 
 const Register: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectState = location.state as { from?: string; message?: string } | null;
+  const redirectTo = redirectState?.from || '/events';
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -65,7 +68,7 @@ const Register: React.FC = () => {
       if (role === 'organizer') {
         navigate('/become-organizer');
       } else {
-        navigate('/events');
+        navigate(redirectTo, { replace: true });
       }
 
     } catch (err: unknown) {
