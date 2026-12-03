@@ -7,8 +7,8 @@ interface Organizer {
   id: number;
   name: string;
   email: string;
-  phone: string;
-  organization: string;
+  phone?: string;
+  organization?: string;
   organizationType?: string;
   experience?: string;
   eventCategories?: string[];
@@ -24,22 +24,34 @@ const ManageOrganizers: React.FC = () => {
   const fetchOrganizers = async () => {
     setLoading(true);
     setError('');
+
     try {
       const token = getAuthToken();
-      const response = await fetch('http://localhost:5001/api/admin/organizers', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
+
+      const response = await fetch(
+        'http://localhost:5001/api/admin/organizers',
+        {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        }
+      );
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || data.message || 'Unable to load organizer applications');
+        throw new Error(
+          data.error || data.message || 'Unable to load organizer applications'
+        );
       }
 
-      const apiList: Organizer[] = Array.isArray(data.organizers) ? data.organizers : [];
-      setOrganizers(apiList);
+      setOrganizers(
+        Array.isArray(data.organizers) ? data.organizers : []
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch organizer requests');
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Failed to fetch organizer requests'
+      );
       setOrganizers([]);
     } finally {
       setLoading(false);
@@ -50,17 +62,24 @@ const ManageOrganizers: React.FC = () => {
     fetchOrganizers();
   }, []);
 
-  const updateStatus = async (id: number, status: 'Approved' | 'Rejected') => {
+  const updateStatus = async (
+    id: number,
+    status: 'Approved' | 'Rejected'
+  ) => {
     try {
       const token = getAuthToken();
-      const response = await fetch(`http://localhost:5001/api/admin/organizers/${id}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ status }),
-      });
+
+      const response = await fetch(
+        `http://localhost:5001/api/admin/organizers/${id}`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ status }),
+        }
+      );
 
       const data = await response.json();
 
@@ -68,16 +87,15 @@ const ManageOrganizers: React.FC = () => {
         throw new Error(data.error || 'Failed to update status');
       }
 
-      const updatedOrganizers = organizers.map((organizer) =>
-        organizer.id === id
-          ? { ...organizer, status: data.organizer?.status || status }
-          : organizer
-      );
+      await fetchOrganizers();
 
-      setOrganizers(updatedOrganizers);
       alert(`Organizer ${status.toLowerCase()} successfully!`);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Unable to update organizer status.');
+      alert(
+        err instanceof Error
+          ? err.message
+          : 'Unable to update organizer status.'
+      );
     }
   };
 
@@ -103,6 +121,7 @@ const ManageOrganizers: React.FC = () => {
             <h1>Manage Organizers</h1>
             <p>Review and manage organizer applications.</p>
           </div>
+
           <button
             type="button"
             onClick={fetchOrganizers}
@@ -114,15 +133,17 @@ const ManageOrganizers: React.FC = () => {
         </div>
 
         {error && (
-          <div style={{
-            background: 'rgba(239, 68, 68, 0.12)',
-            border: '1px solid rgba(239, 68, 68, 0.35)',
-            color: '#f87171',
-            padding: '12px 16px',
-            borderRadius: '10px',
-            marginBottom: '20px',
-            fontSize: '14px'
-          }}>
+          <div
+            style={{
+              background: 'rgba(239, 68, 68, 0.12)',
+              border: '1px solid rgba(239, 68, 68, 0.35)',
+              color: '#f87171',
+              padding: '12px 16px',
+              borderRadius: '10px',
+              marginBottom: '20px',
+              fontSize: '14px',
+            }}
+          >
             {error} — Make sure you are signed in via <strong>/admin-login</strong> as an administrator.
           </div>
         )}
@@ -153,7 +174,9 @@ const ManageOrganizers: React.FC = () => {
           <h2>Organizer Applications</h2>
 
           {loading ? (
-            <p className="no-organizers">Loading organizer applications...</p>
+            <p className="no-organizers">
+              Loading organizer applications...
+            </p>
           ) : organizers.length === 0 ? (
             <p className="no-organizers">
               No organizer applications received yet.
@@ -179,7 +202,7 @@ const ManageOrganizers: React.FC = () => {
                       <td>{organizer.name}</td>
                       <td>{organizer.email}</td>
                       <td>{organizer.phone || 'Not provided'}</td>
-                      <td>{organizer.organization}</td>
+                      <td>{organizer.organization || '-'}</td>
                       <td>{organizer.organizationType || '-'}</td>
 
                       <td>

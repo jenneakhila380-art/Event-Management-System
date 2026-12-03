@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { EventItem } from '../types/event';
 import { Link } from 'react-router-dom';
+import { getAuthToken, isAuthenticatedUser } from '../utils/auth';
+
 
 interface EventCardProps {
   event: EventItem;
@@ -31,6 +33,85 @@ const DEFAULT_IMAGES: Record<string, string> = {
 
 export const EventCard: React.FC<EventCardProps> = ({ event }) => {
   const eventWithImage = event as EventWithImage;
+  const [isSaved, setIsSaved] = useState(false);
+const [wishlistLoading, setWishlistLoading] = useState(false);
+
+useEffect(() => {
+  const checkWishlist = async () => {
+    const token = getAuthToken();
+
+    if (!isAuthenticatedUser() || !token) {
+      setIsSaved(false);
+      return;
+    }
+
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/wishlist`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+
+        setIsSaved(
+          Array.isArray(data.wishlist) &&
+          data.wishlist.some(
+            (item: any) => Number(item.id) === Number(event.id)
+          )
+        );
+      }
+    } catch (error) {
+      console.error('Wishlist check failed:', error);
+    }
+  };
+
+  checkWishlist();
+}, [event.id]);
+
+const handleWishlistToggle = async () => {
+  if (!isAuthenticatedUser()) {
+    alert('Please log in to save events.');
+    return;
+  }
+
+  const token = getAuthToken();
+
+  if (!token || wishlistLoading) return;
+
+  setWishlistLoading(true);
+
+  try {
+    const response = await fetch(
+      isSaved
+        ? `${BACKEND_URL}/api/wishlist/${event.id}`
+        : `${BACKEND_URL}/api/wishlist`,
+      {
+        method: isSaved ? 'DELETE' : 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        ...(isSaved
+          ? {}
+          : { body: JSON.stringify({ eventId: event.id }) }),
+      }
+    );
+
+    if (!response.ok) {
+      const data = await response.json();
+      alert(data.error || 'Could not update wishlist.');
+      return;
+    }
+
+    setIsSaved(!isSaved);
+  } catch {
+    alert('Unable to connect to the server.');
+  } finally {
+    setWishlistLoading(false);
+  }
+};
 
   const isFree =
     Number(event.price) === 0 ||
@@ -75,7 +156,22 @@ export const EventCard: React.FC<EventCardProps> = ({ event }) => {
         />
 
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 dark:from-surface-container via-transparent to-transparent pointer-events-none" />
-
+        {/* Wishlist Heart Button */}
+       <button
+       type="button"
+       onClick={handleWishlistToggle}
+        disabled={wishlistLoading}
+        title={isSaved ? 'Remove from Wishlist' : 'Save to Wishlist'}
+        className="absolute top-3 right-3 z-10 w-10 h-10 rounded-full bg-white/90 dark:bg-surface-container-lowest/90 backdrop-blur-md flex items-center justify-center shadow-md hover:scale-110 transition-all disabled:opacity-50"
+      >
+      <span
+    className={`material-symbols-outlined text-xl ${
+      isSaved ? 'text-red-500' : 'text-gray-600'
+    }`}
+  >
+    {isSaved ? 'favorite' : 'favorite_border'}
+  </span>
+</button>
         {/* Category Tag */}
         <div className="absolute top-3 left-3 flex items-center gap-2">
           <span className="px-2.5 py-1 rounded-full bg-white/90 dark:bg-surface-container-lowest/90 backdrop-blur-md text-[11px] font-bold tracking-wider text-purple-700 dark:text-primary uppercase border border-gray-200 dark:border-white/5 shadow-sm">

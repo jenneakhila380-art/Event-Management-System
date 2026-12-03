@@ -135,6 +135,14 @@ export const Navbar: React.FC = () => {
                 My Bookings
               </Link>
             )}
+            {isAuthenticatedUser() && (
+             <Link
+             to="/my-wishlist"
+             className={`transition-colors ${isActive('/my-wishlist') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
+             >
+            Wishlist ♥
+            </Link>
+             )}
 
             {user && user.email !== 'guest@eventify.com' && user.role !== 'admin' && !isApprovedOrganizer && (
               <Link
@@ -242,6 +250,9 @@ export const Navbar: React.FC = () => {
           <a href="/#categories" onClick={closeMenu} className="block text-sm py-1.5 text-gray-800 dark:text-on-surface">Categories</a>
           {isAuthenticatedUser() && (
             <Link to="/my-bookings" onClick={closeMenu} className="block text-sm py-1.5 text-gray-800 dark:text-on-surface">My Bookings</Link>
+          )}
+          {isAuthenticatedUser() && (
+          <Link to="/my-wishlist"onClick={closeMenu}className="block text-sm py-1.5 text-gray-800 dark:text-on-surface"> Wishlist ♥ </Link>
           )}
           {user && user.email !== 'guest@eventify.com' && user.role !== 'admin' && !isApprovedOrganizer && (
             <Link to="/become-organizer" onClick={closeMenu} className="block text-sm py-1.5 text-purple-600 dark:text-primary">Become an Organizer</Link>

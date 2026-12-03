@@ -41,6 +41,10 @@ function OrganizerAttendees() {
   const [attendees, setAttendees] = useState<Booking[]>([]);
   const [activeFilter, setActiveFilter] = useState<AttendeeFilter>('all');
 
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [fetchError, setFetchError] = useState('');
+
   const [scannerActive, setScannerActive] = useState(false);
   const [scanLoading, setScanLoading] = useState(false);
   const [scanResult, setScanResult] = useState<CheckInResult | null>(null);
@@ -48,8 +52,17 @@ function OrganizerAttendees() {
 
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const processingRef = useRef(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const fetchAttendees = async () => {
+  const fetchAttendees = async (manualRefresh = false) => {
+    if (manualRefresh) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
+
+    setFetchError('');
+
     try {
       const token = getAuthToken();
 
@@ -62,18 +75,27 @@ function OrganizerAttendees() {
         }
       );
 
-      if (!response.ok) {
-        throw new Error('Failed to load attendees');
-      }
-
       const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || data.message || 'Failed to load attendees'
+        );
+      }
 
       setAttendees(
         Array.isArray(data.bookings) ? data.bookings : []
       );
     } catch (error) {
       console.error('Error loading organizer attendees:', error);
-      setAttendees([]);
+      setFetchError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to load attendees.'
+      );
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
     }
   };
 
@@ -115,7 +137,6 @@ function OrganizerAttendees() {
 
     try {
       const qrData = parseEventifyQR(decodedText);
-
       const token = getAuthToken();
 
       const response = await fetch(
@@ -137,7 +158,7 @@ function OrganizerAttendees() {
       setScanResult(data);
 
       if (data.success) {
-        await fetchAttendees();
+        await fetchAttendees(true);
       }
     } catch (error) {
       setScanResult({
@@ -178,21 +199,83 @@ function OrganizerAttendees() {
       setScannerActive(true);
     } catch (error) {
       console.error('Scanner error:', error);
+
       setScannerError(
         'Unable to access camera. Please allow camera permission and try again.'
       );
+
       setScannerActive(false);
     }
   };
 
-  // Calculate check-in counts
+  // Upload and decode a QR image
+  const handleQrImageUpload = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    setScanResult(null);
+    setScannerError('');
+
+    if (!file.type.startsWith('image/')) {
+      setScannerError('Please select a valid QR code image.');
+      event.target.value = '';
+      return;
+    }
+
+    if (processingRef.current) {
+      event.target.value = '';
+      return;
+    }
+
+    let imageScanner: Html5Qrcode | null = null;
+
+    try {
+      await stopScanner();
+
+      setScanLoading(true);
+
+      imageScanner = new Html5Qrcode('eventify-qr-reader');
+
+      const decodedText = await imageScanner.scanFile(file, true);
+
+      await imageScanner.clear();
+      imageScanner = null;
+
+      // Send decoded QR information to the existing verification API
+      await verifyTicket(decodedText);
+    } catch (error) {
+      console.error('QR image scanning error:', error);
+
+      setScanResult({
+        success: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Could not read the QR code. Please upload a clear QR image.',
+      });
+    } finally {
+      if (imageScanner) {
+        try {
+          await imageScanner.clear();
+        } catch (clearError) {
+          console.error('Error clearing image scanner:', clearError);
+        }
+      }
+
+      setScanLoading(false);
+      event.target.value = '';
+    }
+  };
+
   const checkedInCount = attendees.filter(
     (attendee) => attendee.checkedIn === true
   ).length;
 
   const pendingCount = attendees.length - checkedInCount;
 
-  // Filter attendees
   const filteredAttendees = attendees.filter((attendee) => {
     if (activeFilter === 'checked') {
       return attendee.checkedIn === true;
@@ -210,8 +293,21 @@ function OrganizerAttendees() {
       <OrganizerSidebar />
 
       <main className="organizer-attendees-content">
-        <h1>Manage Attendees</h1>
-        <p>View registrations and verify attendee tickets.</p>
+        <div className="attendee-page-header">
+          <div>
+            <h1>Manage Attendees</h1>
+            <p>View registrations and verify attendee tickets.</p>
+          </div>
+
+          <button
+            type="button"
+            className="checkin-start-btn"
+            onClick={() => fetchAttendees(true)}
+            disabled={refreshing}
+          >
+            {refreshing ? 'Refreshing...' : '↻ Refresh'}
+          </button>
+        </div>
 
         {/* QR Check-In Section */}
         <div className="checkin-panel">
@@ -253,9 +349,35 @@ function OrganizerAttendees() {
             </button>
           )}
 
+          {/* Upload QR Image */}
+          <div className="qr-upload-section">
+            <p>Or upload a ticket QR code image</p>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleQrImageUpload}
+              style={{ display: 'none' }}
+              disabled={scanLoading}
+            />
+
+            <button
+              type="button"
+              className="checkin-start-btn qr-upload-btn"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={scanLoading}
+            >
+              <span className="material-symbols-outlined">
+                upload_file
+              </span>
+              {scanLoading ? 'Processing QR Code...' : 'Upload QR Image'}
+            </button>
+          </div>
+
           {scanLoading && (
             <p className="checkin-loading">
-              Verifying ticket...
+              Reading and verifying ticket...
             </p>
           )}
 
@@ -321,6 +443,12 @@ function OrganizerAttendees() {
           </div>
         </div>
 
+        {fetchError && (
+          <div className="checkin-result error">
+            {fetchError}
+          </div>
+        )}
+
         {/* Attendee Filters */}
         <div className="attendee-filters">
           <button
@@ -364,7 +492,11 @@ function OrganizerAttendees() {
               : 'Not Checked In Attendees'}
           </h2>
 
-          {filteredAttendees.length === 0 ? (
+          {loading ? (
+            <p className="no-attendees">
+              Loading attendees...
+            </p>
+          ) : filteredAttendees.length === 0 ? (
             <p className="no-attendees">
               {activeFilter === 'checked'
                 ? 'No attendees have checked in yet.'
@@ -384,6 +516,7 @@ function OrganizerAttendees() {
                     <th>Payment Status</th>
                     <th>Payment Method</th>
                     <th>Check-In Status</th>
+                    <th>Check-In Time</th>
                   </tr>
                 </thead>
 
@@ -436,6 +569,14 @@ function OrganizerAttendees() {
                             Not Checked In
                           </span>
                         )}
+                      </td>
+
+                      <td>
+                        {attendee.checkedInAt
+                          ? new Date(
+                              attendee.checkedInAt
+                            ).toLocaleString()
+                          : '-'}
                       </td>
                     </tr>
                   ))}

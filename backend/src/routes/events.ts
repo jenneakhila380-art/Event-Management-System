@@ -259,7 +259,289 @@ router.post(
     }
   }
 );
+// GET /api/events/:eventId/sessions - Public session schedule
+router.get(
+  '/:eventId/sessions',
+  async (req, res: Response): Promise<void> => {
+    try {
+      const eventResult = await query(
+        `SELECT id FROM events
+         WHERE id = $1 AND LOWER(status) = 'published'`,
+        [req.params.eventId]
+      );
 
+      if (eventResult.rows.length === 0) {
+        res.status(404).json({ error: 'Event not found' });
+        return;
+      }
+
+      const result = await query(
+        `SELECT * FROM event_sessions
+         WHERE event_id = $1
+         ORDER BY session_date ASC, start_time ASC`,
+        [req.params.eventId]
+      );
+
+      res.json({
+        success: true,
+        sessions: result.rows
+      });
+    } catch (error) {
+      console.error('Get sessions error:', error);
+      res.status(500).json({ error: 'Failed to fetch event sessions' });
+    }
+  }
+);
+
+// POST /api/events/:eventId/sessions - Add a session
+router.post(
+  '/:eventId/sessions',
+  authenticate,
+  async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      if (!canCreateEvents(req)) {
+        res.status(403).json({ error: 'Only organizers and admins can add sessions' });
+        return;
+      }
+
+      const eventResult = await query(
+        'SELECT * FROM events WHERE id = $1',
+        [req.params.eventId]
+      );
+
+      if (eventResult.rows.length === 0) {
+        res.status(404).json({ error: 'Event not found' });
+        return;
+      }
+
+      const event = eventResult.rows[0];
+
+      if (!isAdmin(req) && Number(event.created_by) !== req.user!.userId) {
+        res.status(403).json({ error: 'You can only manage your own event sessions' });
+        return;
+      }
+
+      const {
+        title,
+        description,
+        session_date,
+        start_time,
+        end_time,
+        speaker_name,
+        speaker_details,
+        speaker_designation
+      } = req.body;
+
+      if (
+        !title?.trim() ||
+        !session_date ||
+        !start_time ||
+        !end_time
+      ) {
+        res.status(400).json({
+          error: 'Session title, date, start time and end time are required'
+        });
+        return;
+      }
+
+      if (end_time <= start_time) {
+        res.status(400).json({
+          error: 'Session end time must be later than start time'
+        });
+        return;
+      }
+
+      const result = await query(
+        `INSERT INTO event_sessions
+          (
+            event_id,
+            title,
+            description,
+            session_date,
+            start_time,
+            end_time,
+            speaker_name,
+            speaker_details,
+            speaker_designation
+          )
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         RETURNING *`,
+        [
+          req.params.eventId,
+          title.trim(),
+          description?.trim() || '',
+          session_date,
+          start_time,
+          end_time,
+          speaker_name?.trim() || '',
+          speaker_details?.trim() || '',
+          speaker_designation?.trim() || ''
+        ]
+      );
+
+      res.status(201).json({
+        success: true,
+        message: 'Session added successfully',
+        session: result.rows[0]
+      });
+    } catch (error) {
+      console.error('Add session error:', error);
+      res.status(500).json({ error: 'Failed to add event session' });
+    }
+  }
+);
+
+// PUT /api/events/:eventId/sessions/:sessionId - Update a session
+router.put(
+  '/:eventId/sessions/:sessionId',
+  authenticate,
+  async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      if (!canCreateEvents(req)) {
+        res.status(403).json({ error: 'Access denied' });
+        return;
+      }
+
+      const eventResult = await query(
+        'SELECT * FROM events WHERE id = $1',
+        [req.params.eventId]
+      );
+
+      if (eventResult.rows.length === 0) {
+        res.status(404).json({ error: 'Event not found' });
+        return;
+      }
+
+      const event = eventResult.rows[0];
+
+      if (!isAdmin(req) && Number(event.created_by) !== req.user!.userId) {
+        res.status(403).json({ error: 'You can only manage your own event sessions' });
+        return;
+      }
+
+      const existing = await query(
+        `SELECT * FROM event_sessions
+         WHERE id = $1 AND event_id = $2`,
+        [req.params.sessionId, req.params.eventId]
+      );
+
+      if (existing.rows.length === 0) {
+        res.status(404).json({ error: 'Session not found' });
+        return;
+      }
+
+      const session = existing.rows[0];
+
+      const {
+        title,
+        description,
+        session_date,
+        start_time,
+        end_time,
+        speaker_name,
+        speaker_details,
+        speaker_designation
+      } = req.body;
+
+      const finalStartTime = start_time ?? session.start_time;
+      const finalEndTime = end_time ?? session.end_time;
+
+      if (finalEndTime <= finalStartTime) {
+        res.status(400).json({
+          error: 'Session end time must be later than start time'
+        });
+        return;
+      }
+
+      const result = await query(
+        `UPDATE event_sessions
+         SET title = $1,
+             description = $2,
+             session_date = $3,
+             start_time = $4,
+             end_time = $5,
+             speaker_name = $6,
+             speaker_details = $7,
+             speaker_designation = $8
+         WHERE id = $9 AND event_id = $10
+         RETURNING *`,
+        [
+          title !== undefined ? String(title).trim() : session.title,
+          description !== undefined ? String(description).trim() : session.description,
+          session_date ?? session.session_date,
+          finalStartTime,
+          finalEndTime,
+          speaker_name !== undefined ? String(speaker_name).trim() : session.speaker_name,
+          speaker_details !== undefined ? String(speaker_details).trim() : session.speaker_details,
+          speaker_designation !== undefined
+            ? String(speaker_designation).trim()
+            : session.speaker_designation || '',
+          req.params.sessionId,
+          req.params.eventId
+        ]
+      );
+
+      res.json({
+        success: true,
+        message: 'Session updated successfully',
+        session: result.rows[0]
+      });
+    } catch (error) {
+      console.error('Update session error:', error);
+      res.status(500).json({ error: 'Failed to update session' });
+    }
+  }
+);
+// DELETE /api/events/:eventId/sessions/:sessionId - Delete a session
+router.delete(
+  '/:eventId/sessions/:sessionId',
+  authenticate,
+  async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      if (!canCreateEvents(req)) {
+        res.status(403).json({ error: 'Access denied' });
+        return;
+      }
+
+      const eventResult = await query(
+        'SELECT * FROM events WHERE id = $1',
+        [req.params.eventId]
+      );
+
+      if (eventResult.rows.length === 0) {
+        res.status(404).json({ error: 'Event not found' });
+        return;
+      }
+
+      const event = eventResult.rows[0];
+
+      if (!isAdmin(req) && Number(event.created_by) !== req.user!.userId) {
+        res.status(403).json({ error: 'You can only manage your own event sessions' });
+        return;
+      }
+
+      const result = await query(
+        `DELETE FROM event_sessions
+         WHERE id = $1 AND event_id = $2
+         RETURNING id`,
+        [req.params.sessionId, req.params.eventId]
+      );
+
+      if (result.rows.length === 0) {
+        res.status(404).json({ error: 'Session not found' });
+        return;
+      }
+
+      res.json({
+        success: true,
+        message: 'Session deleted successfully'
+      });
+    } catch (error) {
+      console.error('Delete session error:', error);
+      res.status(500).json({ error: 'Failed to delete session' });
+    }
+  }
+);
 // GET /api/events/:id - Get a published event
 router.get('/:id', async (req, res: Response): Promise<void> => {
   try {

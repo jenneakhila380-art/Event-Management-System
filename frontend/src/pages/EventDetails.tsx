@@ -1,13 +1,35 @@
+
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { EventItem } from '../types/event';
-import { getAuthUser, isAuthenticatedUser } from '../utils/auth';
+import { getAuthUser,getAuthToken, isAuthenticatedUser } from '../utils/auth';
 
 interface EventWithImage extends EventItem {
   image_url?: string | null;
   imageUrl?: string | null;
 }
 
+interface EventSession {
+  id: number;
+  event_id: number;
+  title: string;
+  description?: string;
+  session_date: string;
+  start_time: string;
+  end_time: string;
+  speaker_name?: string;
+  speaker_details?: string;
+  speaker_designation?: string;
+}
+interface EventFeedback {
+  id: number;
+  event_id: number;
+  user_id: number;
+  rating: number;
+  review: string;
+  created_at: string;
+  attendee_name: string;
+}
 const BACKEND_URL = 'http://localhost:5001';
 
 function EventDetails() {
@@ -15,12 +37,56 @@ function EventDetails() {
   const navigate = useNavigate();
 
   const [event, setEvent] = useState<EventWithImage | null>(null);
+  const [sessions, setSessions] = useState<EventSession[]>([]);
+  const [sessionsLoading, setSessionsLoading] = useState(true);
+
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
+
   const [showReportModal, setShowReportModal] = useState(false);
   const [reportReason, setReportReason] = useState('');
   const [reporting, setReporting] = useState(false);
+  // Feedback states
+const [feedbackList, setFeedbackList] = useState<EventFeedback[]>([]);
+const [averageRating, setAverageRating] = useState(0);
+const [totalReviews, setTotalReviews] = useState(0);
+const [selectedRating, setSelectedRating] = useState(5);
+const [reviewText, setReviewText] = useState('');
+const [feedbackLoading, setFeedbackLoading] = useState(true);
+const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
 
+// Fetch event feedback
+useEffect(() => {
+  const fetchFeedback = async () => {
+    setFeedbackLoading(true);
+
+    try {
+      if (!eventId || !/^\d+$/.test(eventId)) return;
+
+      const response = await fetch(
+        `${BACKEND_URL}/api/feedback/${eventId}`
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Unable to load feedback.');
+      }
+
+      setFeedbackList(data.feedback || []);
+      setAverageRating(Number(data.summary?.average_rating || 0));
+      setTotalReviews(Number(data.summary?.total_reviews || 0));
+
+    } catch (error) {
+      console.error('Feedback fetching error:', error);
+    } finally {
+      setFeedbackLoading(false);
+    }
+  };
+
+  fetchFeedback();
+}, [eventId]);
+  // Fetch event details
   useEffect(() => {
     const fetchEvent = async () => {
       setLoading(true);
@@ -42,7 +108,6 @@ function EventDetails() {
           throw new Error(data.error || 'Event not found.');
         }
 
-        // Backend returns { success: true, event: {...} }
         const eventData = data.event || data;
 
         if (!eventData || !eventData.id) {
@@ -66,12 +131,63 @@ function EventDetails() {
     fetchEvent();
   }, [eventId]);
 
+  // Fetch event sessions
+  useEffect(() => {
+    const fetchSessions = async () => {
+      setSessionsLoading(true);
+      setSessions([]);
+
+      try {
+        if (!eventId || !/^\d+$/.test(eventId)) {
+          return;
+        }
+
+        const response = await fetch(
+          `${BACKEND_URL}/api/events/${eventId}/sessions`
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || 'Unable to load event schedule.');
+        }
+
+        const sessionData = data.sessions || data;
+
+        if (Array.isArray(sessionData)) {
+          const sortedSessions = [...sessionData].sort((a, b) => {
+            const dateComparison = String(a.session_date).localeCompare(
+              String(b.session_date)
+            );
+
+            if (dateComparison !== 0) {
+              return dateComparison;
+            }
+
+            return String(a.start_time).localeCompare(
+              String(b.start_time)
+            );
+          });
+
+          setSessions(sortedSessions);
+        }
+      } catch (error) {
+        console.error('Session fetching error:', error);
+      } finally {
+        setSessionsLoading(false);
+      }
+    };
+
+    fetchSessions();
+  }, [eventId]);
+
   if (loading) {
     return (
       <div className="pt-32 pb-20 min-h-[60vh] flex flex-col items-center justify-center text-center">
         <span className="material-symbols-outlined text-4xl text-primary animate-spin mb-3">
           progress_activity
         </span>
+
         <p className="text-sm text-on-surface-variant font-medium">
           Loading event details...
         </p>
@@ -116,6 +232,34 @@ function EventDetails() {
       : `${BACKEND_URL}${uploadedImage.startsWith('/') ? '' : '/'}${uploadedImage}`
     : '';
 
+  const formatTime = (time: string) => {
+    if (!time) return '';
+
+    const [hours, minutes] = time.split(':');
+    const hour = Number(hours);
+
+    if (Number.isNaN(hour)) return time;
+
+    const period = hour >= 12 ? 'PM' : 'AM';
+    const formattedHour = hour % 12 || 12;
+
+    return `${formattedHour}:${minutes || '00'} ${period}`;
+  };
+
+  const formatSessionDate = (date: string) => {
+    if (!date) return '';
+
+    const parsedDate = new Date(`${date.slice(0, 10)}T00:00:00`);
+
+    if (Number.isNaN(parsedDate.getTime())) return date;
+
+    return parsedDate.toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+  };
+
   const handleReserveClick = () => {
     if (!event.id) {
       alert('Invalid event ID. Please refresh the page.');
@@ -129,13 +273,90 @@ function EventDetails() {
           message: 'Please log in with your account to book tickets for this event.',
         },
       });
+
       return;
     }
 
     navigate(`/book-ticket/${event.id}`);
   };
 
-  const handleReportSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  // Submit event feedback
+const handleFeedbackSubmit = async (
+  e: React.FormEvent<HTMLFormElement>
+) => {
+  e.preventDefault();
+
+  if (!loggedIn) {
+    navigate('/login', {
+      state: {
+        from: `/event-details/${eventId}`,
+        message: 'Please log in to submit feedback.'
+      }
+    });
+    return;
+  }
+
+  setFeedbackSubmitting(true);
+
+  try {
+    const token = getAuthToken();
+
+    const response = await fetch(
+      `${BACKEND_URL}/api/feedback/${eventId}`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          rating: selectedRating,
+          review: reviewText.trim()
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Failed to submit feedback.');
+    }
+
+    alert('Thank you! Your feedback has been submitted.');
+
+    setReviewText('');
+    setSelectedRating(5);
+
+    // Refresh feedback list
+    const refreshResponse = await fetch(
+      `${BACKEND_URL}/api/feedback/${eventId}`
+    );
+
+    const refreshData = await refreshResponse.json();
+
+    if (refreshResponse.ok) {
+      setFeedbackList(refreshData.feedback || []);
+      setAverageRating(
+        Number(refreshData.summary?.average_rating || 0)
+      );
+      setTotalReviews(
+        Number(refreshData.summary?.total_reviews || 0)
+      );
+    }
+
+  } catch (error) {
+    alert(
+      error instanceof Error
+        ? error.message
+        : 'Unable to submit feedback.'
+    );
+  } finally {
+    setFeedbackSubmitting(false);
+  }
+};
+  const handleReportSubmit = async (
+    e: React.FormEvent<HTMLFormElement>
+  ) => {
     e.preventDefault();
 
     if (!reportReason.trim()) return;
@@ -164,6 +385,7 @@ function EventDetails() {
       }
 
       alert('Thank you. Your report has been sent to the Admin team.');
+
       setReportReason('');
       setShowReportModal(false);
     } catch (error) {
@@ -214,6 +436,7 @@ function EventDetails() {
                   e.currentTarget.style.display = 'none';
                 }}
               />
+
               <div className="absolute inset-0 bg-gradient-to-t from-surface-container via-black/20 to-transparent" />
             </div>
           )}
@@ -239,6 +462,7 @@ function EventDetails() {
                 <span className="material-symbols-outlined text-primary">
                   calendar_today
                 </span>
+
                 <span className="font-medium text-on-surface">
                   {event.event_date}
                 </span>
@@ -248,6 +472,7 @@ function EventDetails() {
                 <span className="material-symbols-outlined text-secondary">
                   location_on
                 </span>
+
                 <span className="font-medium text-on-surface">
                   {event.location}
                 </span>
@@ -257,6 +482,7 @@ function EventDetails() {
                 <span className="material-symbols-outlined text-tertiary">
                   sell
                 </span>
+
                 <span className="font-bold text-on-surface">
                   {validPrice
                     ? priceNum === 0
@@ -276,6 +502,7 @@ function EventDetails() {
           {/* Main Information */}
           <div className="lg:col-span-8 space-y-8">
 
+            {/* About Event */}
             <div className="rounded-3xl bg-surface-container/80 border border-outline/10 p-8 backdrop-blur-xl shadow-lg">
               <h2 className="font-display font-bold text-2xl text-on-surface mb-4">
                 About This Event
@@ -287,7 +514,144 @@ function EventDetails() {
               </p>
             </div>
 
+            {/* Event Schedule */}
             <div className="rounded-3xl bg-surface-container/80 border border-outline/10 p-8 backdrop-blur-xl shadow-lg">
+
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-11 h-11 rounded-xl bg-primary/15 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-primary text-2xl">
+                    calendar_month
+                  </span>
+                </div>
+
+                <div>
+                  <h2 className="font-display font-bold text-2xl text-on-surface">
+                    Event Schedule
+                  </h2>
+
+                  <p className="text-xs text-on-surface-variant mt-1">
+                    Explore the sessions planned for this event
+                  </p>
+                </div>
+              </div>
+
+              {sessionsLoading ? (
+                <div className="flex items-center justify-center py-10 gap-3">
+                  <span className="material-symbols-outlined text-primary animate-spin">
+                    progress_activity
+                  </span>
+
+                  <p className="text-sm text-on-surface-variant">
+                    Loading event schedule...
+                  </p>
+                </div>
+              ) : sessions.length === 0 ? (
+                <div className="text-center py-10 rounded-2xl bg-surface-container-lowest/50 border border-outline/10">
+                  <span className="material-symbols-outlined text-4xl text-outline">
+                    event_note
+                  </span>
+
+                  <h3 className="text-base font-bold text-on-surface mt-3">
+                    No Sessions Available
+                  </h3>
+
+                  <p className="text-sm text-on-surface-variant mt-2">
+                    The organizer has not added a schedule for this event yet.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-5">
+
+                  {sessions.map((session, index) => (
+                    <div
+                      key={session.id}
+                      className="relative rounded-2xl bg-surface-container-lowest/60 border border-outline/10 p-5 sm:p-6 hover:border-primary/40 transition-colors"
+                    >
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+
+                        <span className="px-3 py-1 rounded-full bg-primary/15 text-primary text-xs font-bold">
+                          SESSION {index + 1}
+                        </span>
+
+                        <span className="flex items-center gap-1.5 text-xs text-on-surface-variant">
+                          <span className="material-symbols-outlined text-sm text-secondary">
+                            calendar_today
+                          </span>
+
+                          {formatSessionDate(session.session_date)}
+                        </span>
+
+                      </div>
+
+                      <h3 className="text-lg sm:text-xl font-bold text-on-surface">
+                        {session.title}
+                      </h3>
+
+                      <div className="flex flex-wrap gap-4 mt-3 text-sm text-on-surface-variant">
+
+                        <div className="flex items-center gap-2">
+                          <span className="material-symbols-outlined text-primary text-lg">
+                            schedule
+                          </span>
+
+                          <span>
+                            {formatTime(session.start_time)} - {formatTime(session.end_time)}
+                          </span>
+                        </div>
+
+                      </div>
+
+                      {session.description && (
+                        <p className="text-sm text-on-surface-variant leading-relaxed mt-4">
+                          {session.description}
+                        </p>
+                      )}
+                    {session.speaker_name && (
+                     <div className="mt-5 pt-4 border-t border-outline/10 flex items-start gap-3">
+
+                      <div className="w-10 h-10 rounded-full bg-secondary/15 flex items-center justify-center shrink-0">
+                       <span className="material-symbols-outlined text-secondary">
+                           person
+                       </span>
+                     </div>
+
+                     <div>
+                     <p className="text-[10px] uppercase tracking-wider font-bold text-outline">
+                      Session Speaker
+                     </p>
+
+                    <h4 className="text-sm font-bold text-on-surface mt-1">
+                     {session.speaker_name}
+                    </h4>
+
+                    {session.speaker_designation && (
+                   <p className="text-xs font-semibold text-primary mt-1">
+                   {session.speaker_designation}
+                    </p>
+                  )}
+
+                   {session.speaker_details && (
+                    <p className="text-xs text-on-surface-variant mt-1">
+                    {session.speaker_details}
+                    </p>
+                   )}
+                  </div>
+
+                  </div>
+                        )}
+
+                    </div>
+                  ))}
+
+                </div>
+              )}
+
+            </div>
+
+            {/* Event Highlights */}
+            <div className="rounded-3xl bg-surface-container/80 border border-outline/10 p-8 backdrop-blur-xl shadow-lg">
+
               <h3 className="font-display font-bold text-xl text-on-surface mb-5">
                 Event Highlights
               </h3>
@@ -298,10 +662,12 @@ function EventDetails() {
                   <span className="material-symbols-outlined text-primary text-2xl mt-0.5">
                     verified
                   </span>
+
                   <div>
                     <h4 className="text-sm font-bold text-on-surface">
                       Official Entry Pass
                     </h4>
+
                     <p className="text-xs text-on-surface-variant mt-0.5">
                       Instant digital ticket delivery with unique QR verification.
                     </p>
@@ -312,10 +678,12 @@ function EventDetails() {
                   <span className="material-symbols-outlined text-secondary text-2xl mt-0.5">
                     group
                   </span>
+
                   <div>
                     <h4 className="text-sm font-bold text-on-surface">
                       Community & Networking
                     </h4>
+
                     <p className="text-xs text-on-surface-variant mt-0.5">
                       Connect with other attendees and participants.
                     </p>
@@ -326,12 +694,14 @@ function EventDetails() {
                   <span className="material-symbols-outlined text-tertiary text-2xl mt-0.5">
                     schedule
                   </span>
+
                   <div>
                     <h4 className="text-sm font-bold text-on-surface">
                       Event Schedule
                     </h4>
+
                     <p className="text-xs text-on-surface-variant mt-0.5">
-                      Enjoy the activities and sessions planned for this event.
+                      View all planned sessions and speaker details.
                     </p>
                   </div>
                 </div>
@@ -340,10 +710,12 @@ function EventDetails() {
                   <span className="material-symbols-outlined text-primary-container text-2xl mt-0.5">
                     shield
                   </span>
+
                   <div>
                     <h4 className="text-sm font-bold text-on-surface">
                       Secure Booking
                     </h4>
+
                     <p className="text-xs text-on-surface-variant mt-0.5">
                       Book your tickets through Eventify.
                     </p>
@@ -351,6 +723,147 @@ function EventDetails() {
                 </div>
 
               </div>
+            </div>
+
+            {/* Event Feedback */}
+            <div className="rounded-3xl bg-surface-container/80 border border-outline/10 p-8 backdrop-blur-xl shadow-lg">
+
+              <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+                <div>
+                  <h2 className="font-display font-bold text-2xl text-on-surface">
+                    Attendee Feedback
+                  </h2>
+                  <p className="text-sm text-on-surface-variant mt-1">
+                    Share your experience with this event
+                  </p>
+                </div>
+
+                <div className="text-center">
+                  <p className="text-3xl font-extrabold text-primary">
+                    {averageRating.toFixed(1)} / 5
+                  </p>
+                  <div className="flex justify-center text-yellow-400">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <span key={star}>
+                        {star <= Math.round(averageRating) ? '★' : '☆'}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="text-xs text-on-surface-variant">
+                    {totalReviews} reviews
+                  </p>
+                </div>
+              </div>
+
+              {/* Submit Feedback Form */}
+              <form onSubmit={handleFeedbackSubmit} className="rounded-2xl bg-surface-container-lowest/60 border border-outline/10 p-5 mb-8">
+
+                <h3 className="text-base font-bold text-on-surface mb-3">
+                  Write a Review
+                </h3>
+
+                <p className="text-xs text-on-surface-variant mb-3">
+                  How would you rate this event?
+                </p>
+
+                <div className="flex gap-2 mb-5">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setSelectedRating(star)}
+                      className={`text-3xl transition-transform hover:scale-110 ${
+                        star <= selectedRating
+                          ? 'text-yellow-400'
+                          : 'text-outline'
+                      }`}
+                    >
+                      ★
+                    </button>
+                  ))}
+                </div>
+
+                <textarea
+                  rows={4}
+                  value={reviewText}
+                  onChange={(e) => setReviewText(e.target.value)}
+                  placeholder="Share your experience..."
+                  maxLength={1000}
+                  className="w-full px-4 py-3 rounded-xl bg-surface-container border border-outline/20 text-sm text-on-surface focus:outline-none focus:border-primary resize-none"
+                />
+
+                <div className="flex justify-between items-center mt-3">
+                  <p className="text-xs text-outline">
+                    {reviewText.length}/1000 characters
+                  </p>
+
+                  <button
+                    type="submit"
+                    disabled={feedbackSubmitting}
+                    className="px-6 py-2.5 rounded-xl bg-primary text-on-primary font-bold text-sm hover:opacity-90 disabled:opacity-50"
+                  >
+                    {feedbackSubmitting ? 'Submitting...' : 'Submit Feedback'}
+                  </button>
+                </div>
+
+              </form>
+
+              {/* Existing Reviews */}
+              <h3 className="text-lg font-bold text-on-surface mb-4">
+                What Attendees Say
+              </h3>
+
+              {feedbackLoading ? (
+                <p className="text-sm text-on-surface-variant text-center py-6">
+                  Loading reviews...
+                </p>
+              ) : feedbackList.length === 0 ? (
+                <div className="text-center py-8 rounded-2xl bg-surface-container-lowest/50 border border-outline/10">
+                  <span className="material-symbols-outlined text-4xl text-outline">
+                    reviews
+                  </span>
+                  <p className="text-sm font-semibold text-on-surface mt-2">
+                    No Reviews Yet
+                  </p>
+                  <p className="text-xs text-on-surface-variant mt-1">
+                    Be the first attendee to share feedback!
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {feedbackList.map((feedback) => (
+                    <div
+                      key={feedback.id}
+                      className="p-5 rounded-2xl bg-surface-container-lowest/60 border border-outline/10"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="font-bold text-sm text-on-surface">
+                          {feedback.attendee_name}
+                        </p>
+
+                        <span className="text-xs text-outline">
+                          {new Date(feedback.created_at).toLocaleDateString('en-IN')}
+                        </span>
+                      </div>
+
+                      <div className="flex gap-1 text-yellow-400 mt-2">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <span key={star}>
+                            {star <= feedback.rating ? '★' : '☆'}
+                          </span>
+                        ))}
+                      </div>
+
+                      {feedback.review && (
+                        <p className="text-sm text-on-surface-variant mt-3 leading-relaxed whitespace-pre-line">
+                          {feedback.review}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
             </div>
           </div>
 
@@ -385,6 +898,7 @@ function EventDetails() {
                     </span>
                     Status
                   </span>
+
                   <span className="font-semibold text-tertiary">
                     Registration Open
                   </span>
@@ -397,6 +911,7 @@ function EventDetails() {
                     </span>
                     Venue
                   </span>
+
                   <span className="font-semibold text-on-surface truncate max-w-[140px] text-right">
                     {event.location}
                   </span>
@@ -409,6 +924,7 @@ function EventDetails() {
                     </span>
                     Date
                   </span>
+
                   <span className="font-semibold text-on-surface">
                     {event.event_date}
                   </span>
@@ -424,12 +940,14 @@ function EventDetails() {
                 <span>
                   {loggedIn ? 'Reserve Tickets' : 'Sign in to Book Tickets'}
                 </span>
+
                 <span className="material-symbols-outlined text-sm">
                   {loggedIn ? 'arrow_forward' : 'login'}
                 </span>
               </button>
 
               <div className="mt-4 pt-4 border-t border-outline/10 flex items-center justify-center gap-4 text-[11px] text-outline">
+
                 <span className="flex items-center gap-1">
                   <span className="material-symbols-outlined text-xs text-tertiary">
                     check_circle
@@ -443,6 +961,7 @@ function EventDetails() {
                   </span>
                   Secure Checkout
                 </span>
+
               </div>
 
               <button
@@ -453,6 +972,7 @@ function EventDetails() {
                 <span className="material-symbols-outlined text-xs">
                   flag
                 </span>
+
                 <span>Report this event</span>
               </button>
 
@@ -464,6 +984,7 @@ function EventDetails() {
       {/* Report Modal */}
       {showReportModal && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+
           <div className="w-full max-w-md rounded-3xl bg-surface-container p-6 border border-outline/20 shadow-2xl">
 
             <div className="flex items-center justify-between mb-4">
@@ -483,6 +1004,7 @@ function EventDetails() {
             </div>
 
             <form onSubmit={handleReportSubmit} className="space-y-4">
+
               <p className="text-xs text-on-surface-variant">
                 Tell our admin team why you are reporting{' '}
                 <strong>{event.title}</strong>.
@@ -498,6 +1020,7 @@ function EventDetails() {
               />
 
               <div className="flex items-center gap-3">
+
                 <button
                   type="submit"
                   disabled={reporting}
@@ -513,11 +1036,13 @@ function EventDetails() {
                 >
                   Cancel
                 </button>
+
               </div>
             </form>
           </div>
         </div>
       )}
+
     </div>
   );
 }

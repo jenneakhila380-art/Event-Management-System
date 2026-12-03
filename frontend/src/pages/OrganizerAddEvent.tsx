@@ -10,7 +10,29 @@ interface Category {
   icon?: string;
 }
 
+interface SessionDraft {
+  title: string;
+  description: string;
+  session_date: string;
+  start_time: string;
+  end_time: string;
+  speaker_name: string;
+  speaker_details: string;
+  speaker_designation: string;
+}
+
 const API_URL = 'http://localhost:5001';
+
+const emptySession: SessionDraft = {
+  title: '',
+  description: '',
+  session_date: '',
+  start_time: '',
+  end_time: '',
+  speaker_name: '',
+  speaker_details: '',
+  speaker_designation: ''
+};
 
 function OrganizerAddEvent() {
   const navigate = useNavigate();
@@ -35,7 +57,14 @@ function OrganizerAddEvent() {
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState('');
 
-  // Load categories created by Admin
+  // Event schedule
+  const [sessions, setSessions] = useState<SessionDraft[]>([]);
+  const [newSession, setNewSession] = useState<SessionDraft>({
+    ...emptySession
+  });
+
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+
   useEffect(() => {
     const fetchCategories = async () => {
       try {
@@ -47,7 +76,6 @@ function OrganizerAddEvent() {
         }
 
         const categoryList: Category[] = data.categories || [];
-
         setCategories(categoryList);
 
         if (categoryList.length > 0) {
@@ -70,7 +98,6 @@ function OrganizerAddEvent() {
     fetchCategories();
   }, []);
 
-  // Clean up preview URL
   useEffect(() => {
     return () => {
       if (imagePreview) {
@@ -90,7 +117,6 @@ function OrganizerAddEvent() {
     }));
   };
 
-  // Select and preview event image
   const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
 
@@ -131,8 +157,103 @@ function OrganizerAddEvent() {
     }
   };
 
+  // Update the session form
+  const handleSessionChange = (
+    e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
+    const { name, value } = e.target;
+
+    setNewSession(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  // Add or update a session in the local schedule
+  const handleAddSession = () => {
+    if (
+      !newSession.title.trim() ||
+      !newSession.session_date ||
+      !newSession.start_time ||
+      !newSession.end_time
+    ) {
+      alert('Please enter the session title, date and timings.');
+      return;
+    }
+
+    if (newSession.end_time <= newSession.start_time) {
+      alert('Session end time must be later than start time.');
+      return;
+    }
+
+    if (
+      event.eventDate &&
+      newSession.session_date < event.eventDate
+    ) {
+      alert('Session date cannot be before the main event date.');
+      return;
+    }
+
+    if (
+      event.eventDate &&
+      newSession.session_date > event.eventDate
+    ) {
+      alert('Session date cannot be after the main event date.');
+      return;
+    }
+
+    if (editingIndex !== null) {
+      setSessions(prev =>
+        prev.map((session, index) =>
+          index === editingIndex ? { ...newSession } : session
+        )
+      );
+
+      setEditingIndex(null);
+    } else {
+      setSessions(prev => [...prev, { ...newSession }]);
+    }
+
+    setNewSession({
+      ...emptySession,
+      session_date: event.eventDate
+    });
+  };
+
+  const handleEditSession = (index: number) => {
+    setNewSession({ ...sessions[index] });
+    setEditingIndex(index);
+  };
+
+  const handleRemoveSession = (index: number) => {
+    setSessions(prev => prev.filter((_, i) => i !== index));
+
+    if (editingIndex === index) {
+      setNewSession({
+        ...emptySession,
+        session_date: event.eventDate
+      });
+      setEditingIndex(null);
+    } else if (editingIndex !== null && editingIndex > index) {
+      setEditingIndex(editingIndex - 1);
+    }
+  };
+
+  const cancelSessionEdit = () => {
+    setNewSession({
+      ...emptySession,
+      session_date: event.eventDate
+    });
+    setEditingIndex(null);
+  };
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    if (editingIndex !== null) {
+      alert('Please save or cancel your session edit before creating the event.');
+      return;
+    }
 
     setSubmitting(true);
 
@@ -166,7 +287,7 @@ function OrganizerAddEvent() {
         throw new Error('End time must be later than start time.');
       }
 
-      // Step 1: Create event
+      // Step 1: Create the main event
       const response = await fetch(`${API_URL}/api/events`, {
         method: 'POST',
         headers: {
@@ -199,10 +320,9 @@ function OrganizerAddEvent() {
         throw new Error('Event was created, but its ID was not returned.');
       }
 
-      // Step 2: Upload selected image
+      // Step 2: Upload event poster
       if (selectedImage) {
         const formData = new FormData();
-
         formData.append('image', selectedImage);
 
         const imageResponse = await fetch(
@@ -220,17 +340,40 @@ function OrganizerAddEvent() {
 
         if (!imageResponse.ok) {
           throw new Error(
-            `Event created successfully, but image upload failed: ${
+            `Event created, but image upload failed: ${
               imageData.error || 'Please try again.'
             }`
           );
         }
       }
 
+      // Step 3: Save all event sessions
+      for (const session of sessions) {
+        const sessionResponse = await fetch(
+          `${API_URL}/api/events/${eventId}/sessions`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify(session)
+          }
+        );
+
+        const sessionData = await sessionResponse.json();
+
+        if (!sessionResponse.ok) {
+          throw new Error(
+            `Event created, but a session could not be saved: ${
+              sessionData.error || 'Please try again.'
+            }`
+          );
+        }
+      }
+
       alert(
-        selectedImage
-          ? 'Event and poster created successfully!'
-          : 'Your event has been created successfully!'
+        `Event created successfully with ${sessions.length} session(s)!`
       );
 
       navigate('/organizer/events');
@@ -250,22 +393,20 @@ function OrganizerAddEvent() {
 
   return (
     <div className="organizer-add-event-layout">
-
       <OrganizerSidebar />
 
       <main className="organizer-add-event-content">
-
         <h1>Create New Event</h1>
 
         <p>
-          Add your event details and upload an attractive event poster.
+          Add your event details, upload an attractive poster
+          and plan your event sessions.
         </p>
 
         <form
           className="organizer-add-event-form"
           onSubmit={handleSubmit}
         >
-
           <label>Event Title</label>
 
           <input
@@ -306,17 +447,12 @@ function OrganizerAddEvent() {
           </select>
 
           {categoryError && (
-            <p style={{ color: '#f87171' }}>
-              {categoryError}
-            </p>
+            <p style={{ color: '#f87171' }}>{categoryError}</p>
           )}
-
-          {/* EVENT IMAGE UPLOAD */}
 
           <label>Event Poster / Image</label>
 
           <div className="organizer-image-upload">
-
             <input
               id="organizer-event-image"
               type="file"
@@ -330,7 +466,6 @@ function OrganizerAddEvent() {
 
             {imagePreview && (
               <div className="organizer-image-preview">
-
                 <img
                   src={imagePreview}
                   alt="Event poster preview"
@@ -344,10 +479,8 @@ function OrganizerAddEvent() {
                 >
                   Remove Image
                 </button>
-
               </div>
             )}
-
           </div>
 
           <label>Event Date</label>
@@ -362,7 +495,6 @@ function OrganizerAddEvent() {
           />
 
           <div className="organizer-time-row">
-
             <div>
               <label>Start Time</label>
 
@@ -386,7 +518,6 @@ function OrganizerAddEvent() {
                 required
               />
             </div>
-
           </div>
 
           <label>Event Location</label>
@@ -434,6 +565,174 @@ function OrganizerAddEvent() {
             required
           />
 
+          {/* EVENT SCHEDULE SECTION */}
+          <div className="event-schedule-section">
+            <h2>Event Schedule</h2>
+
+            <p>
+              Add individual sessions, their timings and speaker details.
+            </p>
+
+            <div className="event-session-form">
+              <h3>
+                {editingIndex !== null ? 'Edit Session' : 'Add New Session'}
+              </h3>
+
+              <label>Session Title</label>
+
+              <input
+                name="title"
+                value={newSession.title}
+                onChange={handleSessionChange}
+                placeholder="Example: Introduction to Artificial Intelligence"
+              />
+
+              <label>Session Date</label>
+
+              <input
+                type="date"
+                name="session_date"
+                value={newSession.session_date}
+                onChange={handleSessionChange}
+                min={event.eventDate || undefined}
+                max={event.eventDate || undefined}
+              />
+
+              <div className="organizer-time-row">
+                <div>
+                  <label>Session Start Time</label>
+
+                  <input
+                    type="time"
+                    name="start_time"
+                    value={newSession.start_time}
+                    onChange={handleSessionChange}
+                  />
+                </div>
+
+                <div>
+                  <label>Session End Time</label>
+
+                  <input
+                    type="time"
+                    name="end_time"
+                    value={newSession.end_time}
+                    onChange={handleSessionChange}
+                  />
+                </div>
+              </div>
+
+              <label>Session Description</label>
+
+              <textarea
+                name="description"
+                value={newSession.description}
+                onChange={handleSessionChange}
+                rows={3}
+                placeholder="What will this session cover?"
+              />
+
+              <label>Speaker Name</label>
+
+              <input
+                name="speaker_name"
+                value={newSession.speaker_name}
+                onChange={handleSessionChange}
+                placeholder="Enter speaker name"
+              />
+              <label>Speaker Designation</label>
+              <input
+              type="text"
+              name="speaker_designation"
+              value={newSession.speaker_designation}
+              onChange={handleSessionChange}
+              placeholder="e.g. Senior Software Engineer"
+              />
+              <label>Speaker Details</label>
+
+              <textarea
+                name="speaker_details"
+                value={newSession.speaker_details}
+                onChange={handleSessionChange}
+                rows={3}
+                placeholder="Enter speaker designation or biography"
+              />
+
+              <button
+                type="button"
+                onClick={handleAddSession}
+                disabled={submitting}
+              >
+                {editingIndex !== null ? 'Update Session' : 'Add Session'}
+              </button>
+
+              {editingIndex !== null && (
+                <button
+                  type="button"
+                  className="organizer-cancel-btn"
+                  onClick={cancelSessionEdit}
+                  disabled={submitting}
+                >
+                  Cancel Edit
+                </button>
+              )}
+            </div>
+
+            <div className="event-session-list">
+              <h3>Added Sessions ({sessions.length})</h3>
+
+              {sessions.length === 0 ? (
+                <p>No sessions added yet.</p>
+              ) : (
+                sessions.map((session, index) => (
+                  <div
+                    className="event-session-card"
+                    key={index}
+                  >
+                    <h4>{session.title}</h4>
+
+                    <p>
+                      <strong>Date:</strong> {session.session_date}
+                    </p>
+
+                    <p>
+                      <strong>Time:</strong> {session.start_time} - {session.end_time}
+                    </p>
+
+                    {session.speaker_name && (
+                      <p>
+                        <strong>Speaker:</strong> {session.speaker_name}
+                      </p>
+                    )}
+
+                    {session.description && (
+                      <p>{session.description}</p>
+                    )}
+
+                    <div className="event-session-actions">
+                      <button
+                        type="button"
+                        onClick={() => handleEditSession(index)}
+                        disabled={submitting}
+                      >
+                        Edit
+                      </button>
+
+                      <button
+                        type="button"
+                        className="organizer-remove-image-btn"
+                        onClick={() => handleRemoveSession(index)}
+                        disabled={submitting}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
           <button
             type="submit"
             disabled={
@@ -453,9 +752,7 @@ function OrganizerAddEvent() {
           >
             Cancel
           </button>
-
         </form>
-
       </main>
     </div>
   );

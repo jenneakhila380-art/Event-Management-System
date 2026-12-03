@@ -9,6 +9,7 @@ import { initDb } from './db/seed';
 
 import authRoutes from './routes/auth';
 import eventsRoutes from './routes/events';
+import feedbackRouter from './routes/feedback';
 import registrationsRoutes from './routes/registrations';
 import adminRoutes from './routes/admin';
 import organizersRoutes from './routes/organizers';
@@ -20,6 +21,8 @@ import checkinRoutes from './routes/checkin';
 import { swaggerSpec } from './swagger';
 
 import eventImagesRoutes from './routes/eventImages';
+import wishlistRoutes from './routes/wishlist';
+
 
 dotenv.config();
 
@@ -58,6 +61,7 @@ app.get('/api/health', async (_req, res) => {
 // API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/events', eventsRoutes);
+app.use('/api/feedback',feedbackRouter);
 app.use('/api/registrations', registrationsRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/organizers', organizersRoutes);
@@ -66,6 +70,7 @@ app.use('/api/reports', reportsRoutes);
 app.use('/api/payments', paymentsRoutes);
 app.use('/api/events', eventImagesRoutes);
 app.use('/api/checkin',checkinRoutes);
+app.use('/api/wishlist',wishlistRoutes);
 
 // Root route redirects to Swagger UI
 app.get('/', (_req, res) => {

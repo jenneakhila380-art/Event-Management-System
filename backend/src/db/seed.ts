@@ -54,7 +54,6 @@ export async function initDb() {
       created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     );
 
-    -- Add missing registration columns safely
     ALTER TABLE registrations ADD COLUMN IF NOT EXISTS phone VARCHAR(50);
     ALTER TABLE registrations ADD COLUMN IF NOT EXISTS quantity INTEGER DEFAULT 1;
     ALTER TABLE registrations ADD COLUMN IF NOT EXISTS total_price NUMERIC(10, 2) DEFAULT 0.00;
@@ -63,7 +62,23 @@ export async function initDb() {
     ALTER TABLE registrations ADD COLUMN IF NOT EXISTS transaction_id VARCHAR(100);
     ALTER TABLE registrations ADD COLUMN IF NOT EXISTS payment_date TIMESTAMP WITH TIME ZONE;
 
-    -- QR check-in columns
+    CREATE TABLE IF NOT EXISTS event_feedback (
+      id SERIAL PRIMARY KEY,
+      event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+      review TEXT DEFAULT '',
+      created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE (event_id, user_id)
+    );
+    CREATE TABLE IF NOT EXISTS wishlists (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (user_id, event_id)
+);
+
     ALTER TABLE registrations ADD COLUMN IF NOT EXISTS checked_in BOOLEAN DEFAULT false;
     ALTER TABLE registrations ADD COLUMN IF NOT EXISTS checked_in_at TIMESTAMP WITH TIME ZONE;
 
@@ -79,6 +94,23 @@ export async function initDb() {
       created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     );
+
+    CREATE TABLE IF NOT EXISTS event_sessions (
+      id SERIAL PRIMARY KEY,
+      event_id INTEGER NOT NULL
+        REFERENCES events(id) ON DELETE CASCADE,
+      title VARCHAR(255) NOT NULL,
+      description TEXT DEFAULT '',
+      session_date VARCHAR(50) NOT NULL,
+      start_time VARCHAR(50) NOT NULL,
+      end_time VARCHAR(50) NOT NULL,
+      speaker_name VARCHAR(150) DEFAULT '',
+      speaker_details TEXT DEFAULT '',
+      created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    );
+
+    ALTER TABLE event_sessions
+    ADD COLUMN IF NOT EXISTS speaker_designation VARCHAR(255) DEFAULT '';
 
     CREATE TABLE IF NOT EXISTS categories (
       id SERIAL PRIMARY KEY,

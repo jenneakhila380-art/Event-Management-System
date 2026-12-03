@@ -42,7 +42,6 @@ router.get(
         LIMIT 10
       `);
 
-      // Booking and revenue analytics for the last 7 days
       const analyticsRes = await pool.query(`
         SELECT
           dates.day::date AS date,
@@ -160,7 +159,8 @@ router.get(
   authorizeAdmin,
   async (_req: Request, res: Response): Promise<void> => {
     try {
-      const result = await pool.query(`
+      // Fetch all organizer applications
+      const applicationsRes = await pool.query(`
         SELECT
           id,
           user_id AS "userId",
@@ -180,10 +180,28 @@ router.get(
         ORDER BY created_at DESC
       `);
 
-      res.json({ organizers: result.rows });
+      // Fetch all registered organizers
+      const registeredRes = await pool.query(`
+        SELECT
+          id AS "userId",
+          name,
+          email,
+          created_at AS "registeredDate"
+        FROM users
+        WHERE LOWER(role) = 'organizer'
+        ORDER BY created_at DESC
+      `);
+
+      res.json({
+        organizers: applicationsRes.rows,
+        registeredOrganizers: registeredRes.rows
+      });
+
     } catch (error) {
-      console.error('Error fetching organizer applications:', error);
-      res.status(500).json({ error: 'Internal server error' });
+      console.error('Error fetching organizers:', error);
+      res.status(500).json({
+        error: 'Internal server error'
+      });
     }
   }
 );
@@ -198,8 +216,14 @@ router.patch(
       const { id } = req.params;
       const { status } = req.body;
 
-      if (status !== 'Approved' && status !== 'Rejected' && status !== 'Pending') {
-        res.status(400).json({ error: 'Status must be Approved, Rejected, or Pending.' });
+      if (
+        status !== 'Approved' &&
+        status !== 'Rejected' &&
+        status !== 'Pending'
+      ) {
+        res.status(400).json({
+          error: 'Status must be Approved, Rejected, or Pending.'
+        });
         return;
       }
 
@@ -226,7 +250,9 @@ router.patch(
       );
 
       if (updateRes.rows.length === 0) {
-        res.status(404).json({ error: 'Organizer application not found.' });
+        res.status(404).json({
+          error: 'Organizer application not found.'
+        });
         return;
       }
 
@@ -250,11 +276,14 @@ router.patch(
 
       res.json({
         message: `Organizer ${status.toLowerCase()} successfully.`,
-        organizer: application,
+        organizer: application
       });
+
     } catch (error) {
       console.error('Error updating organizer status:', error);
-      res.status(500).json({ error: 'Internal server error' });
+      res.status(500).json({
+        error: 'Internal server error'
+      });
     }
   }
 );

@@ -35,6 +35,8 @@ import OrganizerAttendees from './pages/OrganizerAttendees';
 import OrganizerBookings from './pages/OrganizerBookings';
 import OrganizerReports from './pages/OrganizerReports';
 
+import MyWishlist from './pages/MyWishlist';
+
 export const App: React.FC = () => {
   const location = useLocation();
   const isDashboardRoute = location.pathname.startsWith('/admin') || location.pathname.startsWith('/organizer/');
@@ -141,6 +143,8 @@ export const App: React.FC = () => {
           element={<AdminLogin />} />
           <Route path="/admin/qr-scanner"
           element={<AdminQRScanner />} />
+          <Route path="/my-wishlist"
+          element={<MyWishlist />} />
         </Routes>
       </main>
 
