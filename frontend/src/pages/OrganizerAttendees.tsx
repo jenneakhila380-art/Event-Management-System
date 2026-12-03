@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
 import OrganizerSidebar from '../components/OrganizerSidebar';
 import { getAuthToken } from '../utils/auth';
+import { parseEventifyQR } from '../utils/qr';
 import '../styles/organizer-attendees.css';
 
 interface Booking {
@@ -113,21 +114,7 @@ function OrganizerAttendees() {
     await stopScanner();
 
     try {
-      let qrData: {
-        id?: number;
-        event?: string;
-        email?: string;
-      };
-
-      try {
-        qrData = JSON.parse(decodedText);
-      } catch {
-        throw new Error('Invalid QR code. This is not an Eventify ticket.');
-      }
-
-      if (!qrData.id || !qrData.event || !qrData.email) {
-        throw new Error('QR code is missing required ticket information.');
-      }
+      const qrData = parseEventifyQR(decodedText);
 
       const token = getAuthToken();
 

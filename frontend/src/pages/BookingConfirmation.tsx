@@ -28,10 +28,9 @@ function BookingConfirmation() {
   };
 
   const qrValue = JSON.stringify({
-    ref: booking.bookingId,
+    id: booking.bookingId,
     event: booking.eventTitle,
-    attendee: booking.attendeeEmail,
-    qty: booking.quantity,
+    email: booking.attendeeEmail,
   });
 
   return (

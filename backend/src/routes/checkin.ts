@@ -14,42 +14,66 @@ router.post('/verify', authenticate, async (req: AuthRequest, res: Response): Pr
       return;
     }
 
-    const { id, event, email } = req.body;
+    const { id, ref, bookingId: bodyBookingId, event, eventTitle, email, attendee, attendeeEmail } = req.body;
 
-    if (!id || !event || !email) {
+    const rawId = id ?? ref ?? bodyBookingId;
+    const bookingId = Number(String(rawId ?? '').replace(/^#/, '').trim());
+    const resolvedEvent = String(event ?? eventTitle ?? '').trim();
+    const resolvedEmail = String(email ?? attendee ?? attendeeEmail ?? '').trim();
+
+    if (!Number.isInteger(bookingId) || bookingId <= 0) {
+      res.status(400).json({
+        success: false,
+        error: 'Invalid QR code. Valid booking ID is required.'
+      });
+      return;
+    }
+
+    // If QR payload includes event & email, match all three; if manual booking ID lookup, match by id.
+    let bookingResult;
+    if (resolvedEvent && resolvedEmail) {
+      bookingResult = await query(
+        `SELECT
+           r.id,
+           r.event_id,
+           r.attendee_name,
+           r.attendee_email,
+           r.payment_status,
+           r.checked_in,
+           r.checked_in_at,
+           e.title AS event_title,
+           e.created_by
+         FROM registrations r
+         JOIN events e ON e.id = r.event_id
+         WHERE r.id = $1
+           AND TRIM(LOWER(r.attendee_email)) = TRIM(LOWER($2))
+           AND TRIM(LOWER(e.title)) = TRIM(LOWER($3))`,
+        [bookingId, resolvedEmail, resolvedEvent]
+      );
+    } else if (resolvedEvent || resolvedEmail) {
       res.status(400).json({
         success: false,
         error: 'Invalid QR code. Required booking details are missing.'
       });
       return;
+    } else {
+      bookingResult = await query(
+        `SELECT
+           r.id,
+           r.event_id,
+           r.attendee_name,
+           r.attendee_email,
+           r.payment_status,
+           r.checked_in,
+           r.checked_in_at,
+           e.title AS event_title,
+           e.created_by
+         FROM registrations r
+         JOIN events e ON e.id = r.event_id
+         WHERE r.id = $1`,
+        [bookingId]
+      );
     }
-
-    const bookingId = Number(id);
-
-    if (!Number.isInteger(bookingId) || bookingId <= 0) {
-      res.status(400).json({ success: false, error: 'Invalid booking ID.' });
-      return;
-    }
-
-    // Find booking and verify event and attendee details.
-    const bookingResult = await query(
-      `SELECT
-         r.id,
-         r.event_id,
-         r.attendee_name,
-         r.attendee_email,
-         r.payment_status,
-         r.checked_in,
-         r.checked_in_at,
-         e.title AS event_title,
-         e.created_by
-       FROM registrations r
-       JOIN events e ON e.id = r.event_id
-       WHERE r.id = $1
-         AND LOWER(r.attendee_email) = LOWER($2)
-         AND LOWER(e.title) = LOWER($3)`,
-      [bookingId, String(email).trim(), String(event).trim()]
-    );
 
     if (bookingResult.rows.length === 0) {
       res.status(404).json({
@@ -64,9 +88,10 @@ router.post('/verify', authenticate, async (req: AuthRequest, res: Response): Pr
     // Check admin/organizer role and event ownership.
     const role = String(authUser.role || '').toLowerCase();
 
-    if (role !== 'admin' &&
-        (role !== 'organizer' || Number(booking.created_by) !==
-        Number( authUser.userId))) {
+    if (
+      role !== 'admin' &&
+      (role !== 'organizer' || Number(booking.created_by) !== Number(authUser.userId))
+    ) {
       res.status(403).json({
         success: false,
         error: 'You are not authorized to check in attendees for this event.'
@@ -92,6 +117,7 @@ router.post('/verify', authenticate, async (req: AuthRequest, res: Response): Pr
         error: 'This ticket has already been checked in.',
         checkedInAt: booking.checked_in_at,
         attendee: booking.attendee_name,
+        email: booking.attendee_email,
         event: booking.event_title
       });
       return;
@@ -103,7 +129,7 @@ router.post('/verify', authenticate, async (req: AuthRequest, res: Response): Pr
        SET checked_in = TRUE,
            checked_in_at = CURRENT_TIMESTAMP
        WHERE id = $1
-         AND checked_in = FALSE
+         AND COALESCE(checked_in, FALSE) = FALSE
        RETURNING checked_in, checked_in_at`,
       [bookingId]
     );
@@ -125,7 +151,6 @@ router.post('/verify', authenticate, async (req: AuthRequest, res: Response): Pr
       event: booking.event_title,
       checkedInAt: updateResult.rows[0].checked_in_at
     });
-
   } catch (error) {
     console.error('QR check-in error:', error);
     res.status(500).json({

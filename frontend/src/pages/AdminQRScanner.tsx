@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
 import AdminSidebar from '../components/AdminSidebar';
 import { getAuthToken } from '../utils/auth';
+import { parseEventifyQR } from '../utils/qr';
 import '../styles/admin-qr-scanner.css';
 
 interface CheckInResult {
@@ -20,19 +21,25 @@ function AdminQRScanner() {
   const [scanLoading, setScanLoading] = useState(false);
   const [scanResult, setScanResult] = useState<CheckInResult | null>(null);
   const [scannerError, setScannerError] = useState('');
+  const [manualInput, setManualInput] = useState('');
 
   const scannerRef = useRef<Html5Qrcode | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const processingRef = useRef(false);
 
   const stopScanner = async () => {
     const scanner = scannerRef.current;
 
-    if (scanner?.isScanning) {
+    if (scanner) {
       try {
-        await scanner.stop();
+        if (scanner.isScanning) {
+          await scanner.stop();
+        }
+        scanner.clear();
       } catch (error) {
         console.error('Error stopping admin scanner:', error);
       }
+      scannerRef.current = null;
     }
 
     setScannerActive(false);
@@ -41,9 +48,8 @@ function AdminQRScanner() {
   useEffect(() => {
     return () => {
       const scanner = scannerRef.current;
-
       if (scanner?.isScanning) {
-        scanner.stop().catch(console.error);
+        scanner.stop().then(() => scanner.clear()).catch(console.error);
       }
     };
   }, []);
@@ -59,25 +65,7 @@ function AdminQRScanner() {
     await stopScanner();
 
     try {
-      let qrData: {
-        id?: number;
-        event?: string;
-        email?: string;
-      };
-
-      try {
-        qrData = JSON.parse(decodedText);
-      } catch {
-        throw new Error(
-          'Invalid QR code. This is not an Eventify ticket.'
-        );
-      }
-
-      if (!qrData.id || !qrData.event || !qrData.email) {
-        throw new Error(
-          'QR code is missing required ticket information.'
-        );
-      }
+      const qrData = parseEventifyQR(decodedText);
 
       const token = getAuthToken();
 
@@ -123,33 +111,83 @@ function AdminQRScanner() {
     setScannerError('');
 
     try {
+      await stopScanner();
       const scanner = new Html5Qrcode('admin-eventify-qr-reader');
       scannerRef.current = scanner;
 
-      await scanner.start(
-        { facingMode: 'environment' },
-        {
-          fps: 10,
-          qrbox: { width: 250, height: 250 },
-        },
-        (decodedText) => {
-          verifyTicket(decodedText);
-        },
-        () => {
-          // Ignore frames without a QR code.
+      const scanConfig = {
+        fps: 10,
+        qrbox: { width: 250, height: 250 },
+      };
+
+      try {
+        await scanner.start(
+          { facingMode: 'environment' },
+          scanConfig,
+          (decodedText) => {
+            verifyTicket(decodedText);
+          },
+          () => {
+            // Ignore frames without a QR code.
+          }
+        );
+      } catch {
+        const cameras = await Html5Qrcode.getCameras();
+        if (!cameras.length) {
+          throw new Error('No camera devices found.');
         }
-      );
+        await scanner.start(
+          cameras[0].id,
+          scanConfig,
+          (decodedText) => {
+            verifyTicket(decodedText);
+          },
+          () => {
+            // Ignore frames without a QR code.
+          }
+        );
+      }
 
       setScannerActive(true);
     } catch (error) {
       console.error('Admin scanner error:', error);
 
       setScannerError(
-        'Unable to access camera. Please allow camera permission and try again.'
+        'Unable to access camera. Please allow camera permission or upload a QR image below.'
       );
 
       setScannerActive(false);
     }
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setScanResult(null);
+    setScannerError('');
+
+    try {
+      await stopScanner();
+      const scanner = new Html5Qrcode('admin-eventify-qr-reader-file');
+      const decodedText = await scanner.scanFile(file, false);
+      scanner.clear();
+      await verifyTicket(decodedText);
+    } catch (error) {
+      console.error('QR image scan error:', error);
+      setScanResult({
+        success: false,
+        error: 'Could not detect a valid Eventify QR code in this image.',
+      });
+    }
+  };
+
+  const handleManualSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!manualInput.trim()) return;
+    await verifyTicket(manualInput.trim());
+    setManualInput('');
   };
 
   return (
@@ -193,7 +231,7 @@ function AdminQRScanner() {
             <div>
               <h2>Scan Event Ticket</h2>
               <p>
-                Position the attendee's Eventify QR code inside the camera frame.
+                Position the attendee's Eventify QR code inside the camera frame, upload a QR screenshot, or enter Booking ID.
               </p>
             </div>
 
@@ -204,33 +242,101 @@ function AdminQRScanner() {
 
           <div className="admin-qr-camera">
             <div id="admin-eventify-qr-reader"></div>
+            <div id="admin-eventify-qr-reader-file" style={{ display: 'none' }}></div>
           </div>
 
-          {!scannerActive && !scanLoading && (
-            <button
-              type="button"
-              onClick={startScanner}
-              className="admin-qr-start-btn"
-            >
-              <span className="material-symbols-outlined">
-                qr_code_scanner
-              </span>
-              Start QR Scanner
-            </button>
-          )}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', justifyContent: 'center' }}>
+            {!scannerActive && !scanLoading && (
+              <button
+                type="button"
+                onClick={startScanner}
+                className="admin-qr-start-btn"
+                style={{ margin: 0 }}
+              >
+                <span className="material-symbols-outlined">
+                  qr_code_scanner
+                </span>
+                Start QR Scanner
+              </button>
+            )}
 
-          {scannerActive && (
+            {scannerActive && (
+              <button
+                type="button"
+                onClick={stopScanner}
+                className="admin-qr-stop-btn"
+                style={{ margin: 0 }}
+              >
+                <span className="material-symbols-outlined">
+                  stop_circle
+                </span>
+                Stop Scanner
+              </button>
+            )}
+
+            {!scanLoading && (
+              <>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileUpload}
+                  style={{ display: 'none' }}
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="admin-qr-rescan-btn"
+                  style={{ margin: 0 }}
+                >
+                  <span className="material-symbols-outlined">
+                    upload_file
+                  </span>
+                  Upload QR Image
+                </button>
+              </>
+            )}
+          </div>
+
+          <form
+            onSubmit={handleManualSubmit}
+            style={{
+              display: 'flex',
+              gap: '10px',
+              maxWidth: '500px',
+              margin: '20px auto 0',
+            }}
+          >
+            <input
+              type="text"
+              placeholder="Or enter Booking ID (e.g. 12) or paste QR text"
+              value={manualInput}
+              onChange={(e) => setManualInput(e.target.value)}
+              style={{
+                flex: 1,
+                padding: '11px 14px',
+                borderRadius: '9px',
+                border: '1px solid #cbd5e1',
+                fontSize: '14px',
+                color: '#0f172a',
+              }}
+            />
             <button
-              type="button"
-              onClick={stopScanner}
-              className="admin-qr-stop-btn"
+              type="submit"
+              disabled={scanLoading || !manualInput.trim()}
+              style={{
+                padding: '11px 18px',
+                borderRadius: '9px',
+                border: 'none',
+                background: '#0f172a',
+                color: '#fff',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
             >
-              <span className="material-symbols-outlined">
-                stop_circle
-              </span>
-              Stop Scanner
+              Verify
             </button>
-          )}
+          </form>
 
           {scanLoading && (
             <div className="admin-qr-loading">
@@ -256,10 +362,10 @@ function AdminQRScanner() {
             >
               <h3>
                 {scanResult.success
-                  ? '✓ Check-In Successful'
+                  ? 'Check-In Successful'
                   : scanResult.alreadyCheckedIn
                   ? 'Already Checked In'
-                  : '✕ Verification Failed'}
+                  : 'Verification Failed'}
               </h3>
 
               <p>
