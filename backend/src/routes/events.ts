@@ -679,6 +679,29 @@ router.put(
           req.params.id
         ]
       );
+      // Notify users who registered for this event
+      try {
+        await query(
+          `INSERT INTO notifications
+           (user_id, event_id, title, message, type)
+           SELECT DISTINCT
+             user_id,
+             event_id,
+             $2,
+             $3,
+             $4
+           FROM registrations
+           WHERE event_id = $1`,
+          [
+            req.params.id,
+            'Event Updated',
+            `The event "${result.rows[0].title}" has been updated. Please check the latest event details.`,
+            'event_update'
+          ]
+        );
+      } catch (notificationError) {
+        console.error('Event update notification error:', notificationError);
+      }
 
       res.json({
         success: true,

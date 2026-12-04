@@ -21,9 +21,9 @@ const getRazorpay = () => {
   });
 };
 
-// ==========================================
+// 
 // POST /api/payments/create-order
-// ==========================================
+//
 
 router.post(
   '/create-order',
@@ -431,6 +431,21 @@ router.post(
       if (bookingUpdate.rowCount !== 1) {
         throw new Error('Booking record could not be updated');
       }
+      // Create payment success notification
+await client.query(
+  `INSERT INTO notifications
+   (user_id, event_id, title, message, type)
+   SELECT
+     r.user_id,
+     r.event_id,
+     'Payment Successful',
+     'Your payment for ' || e.title || ' was successful. Your tickets are confirmed.',
+     'payment'
+   FROM registrations r
+   JOIN events e ON e.id = r.event_id
+   WHERE r.id = $1`,
+  [lockedPayment.registration_id]
+);
 
       // Commit transaction
       await client.query('COMMIT');

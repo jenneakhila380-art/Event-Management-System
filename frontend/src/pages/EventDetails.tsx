@@ -364,6 +364,11 @@ const handleFeedbackSubmit = async (
     setReporting(true);
 
     try {
+      if (!loggedIn) {
+      alert('Please sign in to report this event.');
+      navigate('/login');
+      return;
+}
       const user = getAuthUser();
 
       const response = await fetch(`${BACKEND_URL}/api/reports`, {

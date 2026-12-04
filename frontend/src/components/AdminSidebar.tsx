@@ -60,7 +60,19 @@ function AdminSidebar() {
           <span>Payments</span>
         </NavLink>
 
+        <NavLink to="/admin/cancellations">
+        <span className="material-symbols-outlined sidebar-icon">event_busy</span>
+        <span>Cancellations</span>
+        </NavLink>
+
         <NavLink to="/admin/reports">
+        <span className="material-symbols-outlined sidebar-icon">
+        analytics
+        </span>
+        <span>Reports & Analytics</span>
+        </NavLink>
+
+        <NavLink to="/admin/reported-content">
           <span className="material-symbols-outlined sidebar-icon">flag</span>
           <span>Reported Content</span>
         </NavLink>

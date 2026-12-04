@@ -36,6 +36,8 @@ import OrganizerBookings from './pages/OrganizerBookings';
 import OrganizerReports from './pages/OrganizerReports';
 
 import MyWishlist from './pages/MyWishlist';
+import ManageCancellations from './pages/ManageCancellations';
+import Reports from './pages/Reports';
 
 export const App: React.FC = () => {
   const location = useLocation();
@@ -91,7 +93,7 @@ export const App: React.FC = () => {
           <Route path="/admin/payments" element={<ManagePayments />} />
           <Route path="/admin/manage-payments" element={<ManagePayments />} />
 
-          <Route path="/admin/reports" element={<ReportedContent />} />
+          <Route path="/admin/reports" element={<Reports />} />
           <Route path="/admin/reported-content" element={<ReportedContent />} />
 
           {/* Organizer Pages */}
@@ -145,6 +147,10 @@ export const App: React.FC = () => {
           element={<AdminQRScanner />} />
           <Route path="/my-wishlist"
           element={<MyWishlist />} />
+          <Route path="/admin/cancellations"
+          element={<ManageCancellations />} />
+          <Route path="/admin/reports"
+          element={<Reports />} />
         </Routes>
       </main>
 

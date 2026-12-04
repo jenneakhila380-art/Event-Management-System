@@ -22,6 +22,7 @@ import { swaggerSpec } from './swagger';
 
 import eventImagesRoutes from './routes/eventImages';
 import wishlistRoutes from './routes/wishlist';
+import notificationRoutes from './routes/notifications';
 
 
 dotenv.config();
@@ -71,6 +72,7 @@ app.use('/api/payments', paymentsRoutes);
 app.use('/api/events', eventImagesRoutes);
 app.use('/api/checkin',checkinRoutes);
 app.use('/api/wishlist',wishlistRoutes);
+app.use('/api/notifications',notificationRoutes);
 
 // Root route redirects to Swagger UI
 app.get('/', (_req, res) => {

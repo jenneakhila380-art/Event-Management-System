@@ -1,16 +1,79 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { getAuthUser, getAuthToken, clearAuthSession, isAuthenticatedUser, AuthUser } from '../utils/auth';
+import {
+  getAuthUser,
+  getAuthToken,
+  clearAuthSession,
+  isAuthenticatedUser,
+  AuthUser
+} from '../utils/auth';
 import { useTheme } from '../context/ThemeContext';
+
+interface NotificationItem {
+  id: number;
+  title: string;
+  message: string;
+  type: string;
+  is_read: boolean;
+  created_at: string;
+}
 
 export const Navbar: React.FC = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(getAuthUser());
   const [isApprovedOrganizer, setIsApprovedOrganizer] = useState(false);
+
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [showNotifications, setShowNotifications] = useState(false);
+
   const location = useLocation();
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
 
+  // Fetch notifications
+  useEffect(() => {
+    const fetchNotifications = async () => {
+      const token = getAuthToken();
+
+      if (
+        !token ||
+        token === 'guest-mock-token' ||
+        token === 'google-mock-token'
+      ) {
+        setNotifications([]);
+        setUnreadCount(0);
+        return;
+      }
+
+      try {
+        const response = await fetch(
+          'http://localhost:5001/api/notifications',
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        if (response.ok) {
+          const data = await response.json();
+          setNotifications(data.notifications || []);
+          setUnreadCount(data.unreadCount || 0);
+        }
+      } catch (error) {
+        console.error('Failed to fetch notifications:', error);
+      }
+    };
+
+    fetchNotifications();
+
+    const interval = window.setInterval(fetchNotifications, 30000);
+
+    return () => window.clearInterval(interval);
+  }, [user, location.pathname]);
+
+  // Sync authentication and organizer status
   useEffect(() => {
     const handleAuthChange = async () => {
       const current = getAuthUser();
@@ -28,33 +91,64 @@ export const Navbar: React.FC = () => {
 
       setIsApprovedOrganizer(false);
 
-      // Sync latest approval status from backend for attendee accounts
-      if (current.role === 'attendee' && current.email && current.email !== 'guest@eventify.com') {
+      if (
+        current.role === 'attendee' &&
+        current.email &&
+        current.email !== 'guest@eventify.com'
+      ) {
         try {
           const res = await fetch(
             `http://localhost:5001/api/organizers/status?email=${encodeURIComponent(current.email)}`
           );
+
           if (res.ok) {
             const data = await res.json();
+
             if (data.application?.status === 'Approved') {
               setIsApprovedOrganizer(true);
-              const updatedUser = { ...current, role: 'organizer' };
-              localStorage.setItem('eventify_user', JSON.stringify(updatedUser));
+
+              const updatedUser = {
+                ...current,
+                role: 'organizer'
+              };
+
+              localStorage.setItem(
+                'eventify_user',
+                JSON.stringify(updatedUser)
+              );
+
               setUser(updatedUser);
               return;
             }
           }
 
           const token = getAuthToken();
-          if (token && token !== 'guest-mock-token' && token !== 'google-mock-token') {
-            const meRes = await fetch('http://localhost:5001/api/auth/me', {
-              headers: { Authorization: `Bearer ${token}` },
-            });
+
+          if (
+            token &&
+            token !== 'guest-mock-token' &&
+            token !== 'google-mock-token'
+          ) {
+            const meRes = await fetch(
+              'http://localhost:5001/api/auth/me',
+              {
+                headers: {
+                  Authorization: `Bearer ${token}`,
+                },
+              }
+            );
+
             if (meRes.ok) {
               const meData = await meRes.json();
+
               if (meData.user?.role === 'organizer') {
                 setIsApprovedOrganizer(true);
-                localStorage.setItem('eventify_user', JSON.stringify(meData.user));
+
+                localStorage.setItem(
+                  'eventify_user',
+                  JSON.stringify(meData.user)
+                );
+
                 setUser(meData.user);
               }
             }
@@ -78,6 +172,76 @@ export const Navbar: React.FC = () => {
     };
   }, [location.pathname]);
 
+  // Mark notification as read
+  const markAsRead = async (id: number) => {
+    try {
+      const token = getAuthToken();
+
+      const response = await fetch(
+        `http://localhost:5001/api/notifications/${id}/read`,
+        {
+          method: 'PUT',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (response.ok) {
+        const selected = notifications.find(
+          (notification) => notification.id === id
+        );
+
+        setNotifications((previous) =>
+          previous.map((notification) =>
+            notification.id === id
+              ? { ...notification, is_read: true }
+              : notification
+          )
+        );
+
+        if (selected && !selected.is_read) {
+          setUnreadCount((previous) => Math.max(0, previous - 1));
+        }
+      }
+    } catch (error) {
+      console.error('Failed to mark notification as read:', error);
+    }
+  };
+
+  // Delete notification
+  const deleteNotification = async (id: number) => {
+    try {
+      const token = getAuthToken();
+
+      const response = await fetch(
+        `http://localhost:5001/api/notifications/${id}`,
+        {
+          method: 'DELETE',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (response.ok) {
+        const selected = notifications.find(
+          (notification) => notification.id === id
+        );
+
+        setNotifications((previous) =>
+          previous.filter((notification) => notification.id !== id)
+        );
+
+        if (selected && !selected.is_read) {
+          setUnreadCount((previous) => Math.max(0, previous - 1));
+        }
+      }
+    } catch (error) {
+      console.error('Failed to delete notification:', error);
+    }
+  };
+
   const toggleMenu = () => setMenuOpen(!menuOpen);
   const closeMenu = () => setMenuOpen(false);
 
@@ -85,6 +249,9 @@ export const Navbar: React.FC = () => {
     clearAuthSession();
     setUser(null);
     setIsApprovedOrganizer(false);
+    setNotifications([]);
+    setUnreadCount(0);
+    setShowNotifications(false);
     closeMenu();
     navigate('/login');
   };
@@ -93,19 +260,26 @@ export const Navbar: React.FC = () => {
 
   return (
     <header className="fixed top-0 w-full z-50 bg-white/80 dark:bg-surface-container-lowest/80 backdrop-blur-xl border-b border-gray-200 dark:border-white/5 shadow-sm dark:shadow-[0_1px_8px_rgba(0,0,0,0.4)] transition-colors duration-300">
+
       <div className="h-20 max-w-[1440px] mx-auto px-6 md:px-12 flex items-center justify-between gap-4">
+
         {/* Brand & Main Nav */}
-        <div className="flex items-center gap-8 lg:gap-12">
+        <div className="flex items-center gap-5 xl:gap-8 min-w-0">
+
           <Link to="/" className="flex items-center gap-2 group" onClick={closeMenu}>
             <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-primary to-secondary flex items-center justify-center shadow-[0_0_15px_rgba(208,188,255,0.4)]">
-              <span className="material-symbols-outlined text-white font-bold text-xl">confirmation_number</span>
+              <span className="material-symbols-outlined text-white font-bold text-xl">
+                confirmation_number
+              </span>
             </div>
+
             <span className="font-display text-xl font-extrabold tracking-tight text-gray-900 dark:text-on-surface">
               Event<span className="text-purple-600 dark:text-primary drop-shadow-[0_0_12px_rgba(208,188,255,0.45)]">ify</span>
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
+          <nav className="flex items-center gap-4 text-[13px] font-medium whitespace-nowrap">
+
             <Link
               to="/"
               className={`transition-colors ${isActive('/') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
@@ -135,14 +309,15 @@ export const Navbar: React.FC = () => {
                 My Bookings
               </Link>
             )}
+
             {isAuthenticatedUser() && (
-             <Link
-             to="/my-wishlist"
-             className={`transition-colors ${isActive('/my-wishlist') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
-             >
-            Wishlist ♥
-            </Link>
-             )}
+              <Link
+                to="/my-wishlist"
+                className={`transition-colors ${isActive('/my-wishlist') ? 'text-purple-600 dark:text-primary font-semibold' : 'text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface'}`}
+              >
+                Wishlist ♥
+              </Link>
+            )}
 
             {user && user.email !== 'guest@eventify.com' && user.role !== 'admin' && !isApprovedOrganizer && (
               <Link
@@ -177,11 +352,89 @@ export const Navbar: React.FC = () => {
                 Admin
               </Link>
             )}
+
           </nav>
         </div>
 
         {/* Right Action Block */}
         <div className="flex items-center gap-3">
+
+          {/* Notifications Bell */}
+          {user && (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowNotifications(!showNotifications)}
+                className="relative w-10 h-10 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-surface-container dark:hover:bg-surface-container-high border border-gray-200 dark:border-white/5 flex items-center justify-center text-gray-700 dark:text-on-surface"
+                aria-label="Notifications"
+              >
+                <span className="material-symbols-outlined">
+                  notifications
+                </span>
+
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-red-500 text-white text-[10px] flex items-center justify-center">
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {showNotifications && (
+                <div className="absolute right-0 top-12 w-80 max-h-96 overflow-y-auto rounded-xl bg-white dark:bg-surface-container border border-gray-200 dark:border-white/10 shadow-xl z-[100] p-3">
+
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="font-bold text-sm text-gray-900 dark:text-on-surface">
+                      Notifications
+                    </h3>
+
+                    <span className="text-xs text-gray-500">
+                      {unreadCount} unread
+                    </span>
+                  </div>
+
+                  {notifications.length === 0 ? (
+                    <p className="text-sm text-gray-500 text-center py-6">
+                      No notifications yet
+                    </p>
+                  ) : (
+                    notifications.map((notification) => (
+                      <div
+                        key={notification.id}
+                        className="border-b border-gray-200 dark:border-white/10 py-3"
+                      >
+                        <p className="text-sm font-semibold text-gray-900 dark:text-on-surface">
+                          {notification.title}
+                        </p>
+
+                        <p className="text-xs text-gray-600 dark:text-on-surface-variant mt-1">
+                          {notification.message}
+                        </p>
+
+                        {!notification.is_read && (
+                          <button
+                            type="button"
+                            onClick={() => markAsRead(notification.id)}
+                            className="text-[11px] text-purple-600 dark:text-primary hover:underline mt-2"
+                          >
+                            Mark as read
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => deleteNotification(notification.id)}
+                          className="text-[11px] text-red-500 hover:underline mt-2 ml-3"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Light / Dark Mode Toggle */}
           <button
             onClick={toggleTheme}
@@ -196,17 +449,21 @@ export const Navbar: React.FC = () => {
 
           {user ? (
             <div className="flex items-center gap-3 pl-2">
+
               <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-primary to-secondary flex items-center justify-center font-bold text-xs text-white ring-1 ring-white/10">
                 {user.name.charAt(0).toUpperCase()}
               </div>
+
               <div className="hidden lg:flex flex-col">
                 <span className="text-xs font-semibold text-gray-900 dark:text-on-surface leading-tight">
                   {user.name}
                 </span>
+
                 <span className="text-[10px] text-purple-600 dark:text-tertiary-fixed leading-tight capitalize">
                   {user.role}
                 </span>
               </div>
+
               <button
                 onClick={handleLogout}
                 className="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-surface-container dark:hover:bg-surface-container-high text-xs text-gray-600 dark:text-on-surface-variant hover:text-gray-900 dark:hover:text-on-surface transition-colors border border-gray-200 dark:border-white/5"
@@ -222,6 +479,7 @@ export const Navbar: React.FC = () => {
               >
                 Login
               </Link>
+
               <Link
                 to="/register"
                 className="px-4 py-2 rounded-lg bg-gradient-to-r from-primary-container to-secondary text-white dark:text-on-primary-container font-semibold text-xs shadow-md hover:scale-[1.02] transition-transform"
@@ -237,31 +495,58 @@ export const Navbar: React.FC = () => {
             className="md:hidden p-2 rounded-lg bg-gray-100 dark:bg-surface-container text-gray-700 dark:text-on-surface-variant"
             aria-label="Toggle menu"
           >
-            <span className="material-symbols-outlined">{menuOpen ? 'close' : 'menu'}</span>
+            <span className="material-symbols-outlined">
+              {menuOpen ? 'close' : 'menu'}
+            </span>
           </button>
+
         </div>
       </div>
 
       {/* Mobile Drawer */}
       {menuOpen && (
         <div className="md:hidden px-6 py-4 bg-white dark:bg-surface-container-lowest border-b border-gray-200 dark:border-white/5 space-y-3">
-          <Link to="/" onClick={closeMenu} className="block text-sm py-1.5 text-gray-800 dark:text-on-surface">Home</Link>
-          <Link to="/events" onClick={closeMenu} className="block text-sm py-1.5 text-gray-800 dark:text-on-surface">Explore Events</Link>
-          <a href="/#categories" onClick={closeMenu} className="block text-sm py-1.5 text-gray-800 dark:text-on-surface">Categories</a>
+
+          <Link to="/" onClick={closeMenu} className="block text-sm py-1.5 text-gray-800 dark:text-on-surface">
+            Home
+          </Link>
+
+          <Link to="/events" onClick={closeMenu} className="block text-sm py-1.5 text-gray-800 dark:text-on-surface">
+            Explore Events
+          </Link>
+
+          <a href="/#categories" onClick={closeMenu} className="block text-sm py-1.5 text-gray-800 dark:text-on-surface">
+            Categories
+          </a>
+
           {isAuthenticatedUser() && (
-            <Link to="/my-bookings" onClick={closeMenu} className="block text-sm py-1.5 text-gray-800 dark:text-on-surface">My Bookings</Link>
+            <Link to="/my-bookings" onClick={closeMenu} className="block text-sm py-1.5 text-gray-800 dark:text-on-surface">
+              My Bookings
+            </Link>
           )}
+
           {isAuthenticatedUser() && (
-          <Link to="/my-wishlist"onClick={closeMenu}className="block text-sm py-1.5 text-gray-800 dark:text-on-surface"> Wishlist ♥ </Link>
+            <Link to="/my-wishlist" onClick={closeMenu} className="block text-sm py-1.5 text-gray-800 dark:text-on-surface">
+              Wishlist ♥
+            </Link>
           )}
+
           {user && user.email !== 'guest@eventify.com' && user.role !== 'admin' && !isApprovedOrganizer && (
-            <Link to="/become-organizer" onClick={closeMenu} className="block text-sm py-1.5 text-purple-600 dark:text-primary">Become an Organizer</Link>
+            <Link to="/become-organizer" onClick={closeMenu} className="block text-sm py-1.5 text-purple-600 dark:text-primary">
+              Become an Organizer
+            </Link>
           )}
+
           {user && isApprovedOrganizer && (
-            <Link to="/organizer/dashboard" onClick={closeMenu} className="block text-sm py-1.5 text-purple-600 dark:text-primary">Organizer Dashboard</Link>
+            <Link to="/organizer/dashboard" onClick={closeMenu} className="block text-sm py-1.5 text-purple-600 dark:text-primary">
+              Organizer Dashboard
+            </Link>
           )}
+
           {user?.role === 'admin' ? (
-            <Link to="/admin" onClick={closeMenu} className="block text-sm py-1.5 text-purple-600 dark:text-primary">Admin Dashboard</Link>
+            <Link to="/admin" onClick={closeMenu} className="block text-sm py-1.5 text-purple-600 dark:text-primary">
+              Admin Dashboard
+            </Link>
           ) : location.pathname === '/' && (
             <Link
               to="/admin-login"
@@ -271,10 +556,11 @@ export const Navbar: React.FC = () => {
               Admin
             </Link>
           )}
+
         </div>
       )}
     </header>
   );
 };
 
-export default Navbar;
+export default Navbar; 

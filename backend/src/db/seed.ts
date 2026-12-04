@@ -79,8 +79,45 @@ export async function initDb() {
   UNIQUE (user_id, event_id)
 );
 
+CREATE TABLE IF NOT EXISTS notifications (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  event_id INTEGER REFERENCES events(id) ON DELETE CASCADE,
+  title VARCHAR(255) NOT NULL,
+  message TEXT NOT NULL,
+  type VARCHAR(50) NOT NULL DEFAULT 'general',
+  is_read BOOLEAN DEFAULT false,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
     ALTER TABLE registrations ADD COLUMN IF NOT EXISTS checked_in BOOLEAN DEFAULT false;
     ALTER TABLE registrations ADD COLUMN IF NOT EXISTS checked_in_at TIMESTAMP WITH TIME ZONE;
+
+    -- Cancellation tracking
+ALTER TABLE registrations
+ADD COLUMN IF NOT EXISTS cancellation_status VARCHAR(30) DEFAULT 'Active';
+
+ALTER TABLE registrations
+ADD COLUMN IF NOT EXISTS cancellation_reason TEXT;
+
+ALTER TABLE registrations
+ADD COLUMN IF NOT EXISTS cancellation_requested_at TIMESTAMP WITH TIME ZONE;
+
+ALTER TABLE registrations
+ADD COLUMN IF NOT EXISTS cancelled_at TIMESTAMP WITH TIME ZONE;
+
+-- Refund tracking
+ALTER TABLE registrations
+ADD COLUMN IF NOT EXISTS refund_status VARCHAR(30) DEFAULT 'Not Requested';
+
+ALTER TABLE registrations
+ADD COLUMN IF NOT EXISTS refund_amount NUMERIC(10, 2) DEFAULT 0.00;
+
+ALTER TABLE registrations
+ADD COLUMN IF NOT EXISTS refund_id VARCHAR(255);
+
+ALTER TABLE registrations
+ADD COLUMN IF NOT EXISTS refunded_at TIMESTAMP WITH TIME ZONE;
 
     CREATE TABLE IF NOT EXISTS payments (
       id SERIAL PRIMARY KEY,
