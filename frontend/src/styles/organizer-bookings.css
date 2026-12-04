@@ -187,6 +187,10 @@
 }
 
 @media (max-width: 768px) {
+  .organizer-bookings-layout {
+    flex-direction: column;
+  }
+
   .organizer-bookings-content {
     padding: 22px 16px;
   }

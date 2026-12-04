@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   setAuthSession,
-  loginAsGuest,
-  loginWithGoogle
+  loginAsGuest
 } from '../utils/auth';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
 
 const Register: React.FC = () => {
   const navigate = useNavigate();
@@ -84,11 +84,6 @@ const Register: React.FC = () => {
 
   const handleGuestLogin = () => {
     loginAsGuest();
-    navigate('/events');
-  };
-
-  const handleGoogleLogin = () => {
-    loginWithGoogle();
     navigate('/events');
   };
 
@@ -193,25 +188,20 @@ const Register: React.FC = () => {
           <span>OR</span>
         </div>
 
+        <GoogleSignInButton
+          onSuccess={() => navigate(redirectTo, { replace: true })}
+          onError={(msg) => setErrorMsg(msg)}
+        />
+
         <button
           type="button"
           className="google-login-btn"
-          style={{ marginBottom: '10px' }}
           onClick={handleGuestLogin}
         >
           <span className="material-symbols-outlined">
             person
           </span>
           Continue as Guest
-        </button>
-
-        <button
-          type="button"
-          className="google-login-btn"
-          onClick={handleGoogleLogin}
-        >
-          <span className="google-icon">G</span>
-          Continue with Google
         </button>
 
         <p className="auth-switch">

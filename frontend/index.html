@@ -11,54 +11,54 @@
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet" />
     <style>
       :root {
-        --surface: #ffffff;
-        --surface-dim: #f8fafc;
-        --surface-bright: #ffffff;
-        --surface-container-lowest: #ffffff;
-        --surface-container-low: #f8fafc;
-        --surface-container: #f1f5f9;
-        --surface-container-high: #e2e8f0;
-        --surface-container-highest: #cbd5e1;
-        --on-surface: #0f172a;
-        --on-surface-variant: #475569;
-        --outline: #94a3b8;
-        --outline-variant: #cbd5e1;
-        --primary: #7c3aed;
-        --primary-container: #8b5cf6;
-        --on-primary: #ffffff;
-        --on-primary-container: #ffffff;
-        --secondary: #db2777;
-        --secondary-container: #be185d;
-        --on-secondary-container: #ffffff;
-        --tertiary: #16a34a;
-        --tertiary-container: #22c55e;
-        --background: #f8fafc;
+        --twc-surface: 255 255 255;
+        --twc-surface-dim: 248 250 252;
+        --twc-surface-bright: 255 255 255;
+        --twc-surface-container-lowest: 255 255 255;
+        --twc-surface-container-low: 248 250 252;
+        --twc-surface-container: 241 245 249;
+        --twc-surface-container-high: 226 232 240;
+        --twc-surface-container-highest: 203 213 225;
+        --twc-on-surface: 15 23 42;
+        --twc-on-surface-variant: 71 85 105;
+        --twc-outline: 148 163 184;
+        --twc-outline-variant: 203 213 225;
+        --twc-primary: 124 58 237;
+        --twc-primary-container: 139 92 246;
+        --twc-on-primary: 255 255 255;
+        --twc-on-primary-container: 255 255 255;
+        --twc-secondary: 219 39 119;
+        --twc-secondary-container: 190 24 93;
+        --twc-on-secondary-container: 255 255 255;
+        --twc-tertiary: 22 163 74;
+        --twc-tertiary-container: 34 197 94;
+        --twc-background: 248 250 252;
         --border-subtle: rgba(0, 0, 0, 0.08);
       }
 
       html.dark {
-        --surface: #101320;
-        --surface-dim: #101320;
-        --surface-bright: #363847;
-        --surface-container-lowest: #0a0d1b;
-        --surface-container-low: #181b29;
-        --surface-container: #1c1f2d;
-        --surface-container-high: #262938;
-        --surface-container-highest: #313443;
-        --on-surface: #e0e1f5;
-        --on-surface-variant: #cbc3d7;
-        --outline: #958ea0;
-        --outline-variant: #494454;
-        --primary: #d0bcff;
-        --primary-container: #a078ff;
-        --on-primary: #3c0091;
-        --on-primary-container: #340080;
-        --secondary: #ffb0cd;
-        --secondary-container: #aa0266;
-        --on-secondary-container: #ffbad3;
-        --tertiary: #4de082;
-        --tertiary-container: #00a755;
-        --background: #101320;
+        --twc-surface: 16 19 32;
+        --twc-surface-dim: 16 19 32;
+        --twc-surface-bright: 54 56 71;
+        --twc-surface-container-lowest: 10 13 27;
+        --twc-surface-container-low: 24 27 41;
+        --twc-surface-container: 28 31 45;
+        --twc-surface-container-high: 38 41 56;
+        --twc-surface-container-highest: 49 52 67;
+        --twc-on-surface: 224 225 245;
+        --twc-on-surface-variant: 203 195 215;
+        --twc-outline: 149 142 160;
+        --twc-outline-variant: 73 68 84;
+        --twc-primary: 208 188 255;
+        --twc-primary-container: 160 120 255;
+        --twc-on-primary: 60 0 145;
+        --twc-on-primary-container: 52 0 128;
+        --twc-secondary: 255 176 205;
+        --twc-secondary-container: 170 2 102;
+        --twc-on-secondary-container: 255 186 211;
+        --twc-tertiary: 77 224 130;
+        --twc-tertiary-container: 0 167 85;
+        --twc-background: 16 19 32;
         --border-subtle: rgba(255, 255, 255, 0.08);
       }
     </style>
@@ -69,29 +69,29 @@
         theme: {
           extend: {
             colors: {
-              "surface": "var(--surface)",
-              "surface-dim": "var(--surface-dim)",
-              "surface-bright": "var(--surface-bright)",
-              "surface-container-lowest": "var(--surface-container-lowest)",
-              "surface-container-low": "var(--surface-container-low)",
-              "surface-container": "var(--surface-container)",
-              "surface-container-high": "var(--surface-container-high)",
-              "surface-container-highest": "var(--surface-container-highest)",
-              "on-surface": "var(--on-surface)",
-              "on-surface-variant": "var(--on-surface-variant)",
-              "outline": "var(--outline)",
-              "outline-variant": "var(--outline-variant)",
-              "primary": "var(--primary)",
-              "primary-container": "var(--primary-container)",
-              "on-primary": "var(--on-primary)",
-              "on-primary-container": "var(--on-primary-container)",
-              "secondary": "var(--secondary)",
-              "secondary-container": "var(--secondary-container)",
-              "on-secondary-container": "var(--on-secondary-container)",
-              "tertiary": "var(--tertiary)",
-              "tertiary-container": "var(--tertiary-container)",
-              "background": "var(--background)",
-              "on-background": "var(--on-surface)"
+              "surface": "rgb(var(--twc-surface) / <alpha-value>)",
+              "surface-dim": "rgb(var(--twc-surface-dim) / <alpha-value>)",
+              "surface-bright": "rgb(var(--twc-surface-bright) / <alpha-value>)",
+              "surface-container-lowest": "rgb(var(--twc-surface-container-lowest) / <alpha-value>)",
+              "surface-container-low": "rgb(var(--twc-surface-container-low) / <alpha-value>)",
+              "surface-container": "rgb(var(--twc-surface-container) / <alpha-value>)",
+              "surface-container-high": "rgb(var(--twc-surface-container-high) / <alpha-value>)",
+              "surface-container-highest": "rgb(var(--twc-surface-container-highest) / <alpha-value>)",
+              "on-surface": "rgb(var(--twc-on-surface) / <alpha-value>)",
+              "on-surface-variant": "rgb(var(--twc-on-surface-variant) / <alpha-value>)",
+              "outline": "rgb(var(--twc-outline) / <alpha-value>)",
+              "outline-variant": "rgb(var(--twc-outline-variant) / <alpha-value>)",
+              "primary": "rgb(var(--twc-primary) / <alpha-value>)",
+              "primary-container": "rgb(var(--twc-primary-container) / <alpha-value>)",
+              "on-primary": "rgb(var(--twc-on-primary) / <alpha-value>)",
+              "on-primary-container": "rgb(var(--twc-on-primary-container) / <alpha-value>)",
+              "secondary": "rgb(var(--twc-secondary) / <alpha-value>)",
+              "secondary-container": "rgb(var(--twc-secondary-container) / <alpha-value>)",
+              "on-secondary-container": "rgb(var(--twc-on-secondary-container) / <alpha-value>)",
+              "tertiary": "rgb(var(--twc-tertiary) / <alpha-value>)",
+              "tertiary-container": "rgb(var(--twc-tertiary-container) / <alpha-value>)",
+              "background": "rgb(var(--twc-background) / <alpha-value>)",
+              "on-background": "rgb(var(--twc-on-surface) / <alpha-value>)"
             },
             fontFamily: {
               sans: ["Inter", "sans-serif"],

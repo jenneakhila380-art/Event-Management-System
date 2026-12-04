@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { setAuthSession, loginAsGuest, loginWithGoogle } from '../utils/auth';
+import { setAuthSession, loginAsGuest } from '../utils/auth';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -75,11 +76,6 @@ const Login: React.FC = () => {
     navigate('/events');
   };
 
-  const handleGoogleLogin = () => {
-    loginWithGoogle();
-    navigate('/events');
-  };
-
   return (
     <div className="auth-page">
       <div className="auth-card">
@@ -141,23 +137,18 @@ const Login: React.FC = () => {
             <span>OR</span>
           </div>
 
-          <button
-            type="button"
-            className="google-login-btn"
-            style={{ marginBottom: '10px' }}
-            onClick={handleGuestLogin}
-          >
-            <span className="material-symbols-outlined" style={{ fontSize: '19px' }}>person</span>
-            Continue as Guest
-          </button>
+          <GoogleSignInButton
+            onSuccess={() => navigate(redirectTo, { replace: true })}
+            onError={(msg) => setErrorMsg(msg)}
+          />
 
           <button
             type="button"
             className="google-login-btn"
-            onClick={handleGoogleLogin}
+            onClick={handleGuestLogin}
           >
-            <span className="google-icon">G</span>
-            Continue with Google
+            <span className="material-symbols-outlined" style={{ fontSize: '19px' }}>person</span>
+            Continue as Guest
           </button>
         </form>
 

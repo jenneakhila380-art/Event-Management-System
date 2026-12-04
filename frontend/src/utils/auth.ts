@@ -50,16 +50,6 @@ export const loginAsGuest = () => {
   setAuthSession('guest-mock-token', guestUser);
 };
 
-export const loginWithGoogle = () => {
-  const googleUser: AuthUser = {
-    id: 8888,
-    name: 'Google User',
-    email: 'user.google@gmail.com',
-    role: 'attendee'
-  };
-  setAuthSession('google-mock-token', googleUser);
-};
-
 export const clearAuthSession = () => {
   localStorage.removeItem('eventify_token');
   localStorage.removeItem('eventify_user');

@@ -302,6 +302,7 @@ function AdminQRScanner() {
             onSubmit={handleManualSubmit}
             style={{
               display: 'flex',
+              flexWrap: 'wrap',
               gap: '10px',
               maxWidth: '500px',
               margin: '20px auto 0',

@@ -233,6 +233,10 @@
 }
 
 @media (max-width: 768px) {
+  .admin-qr-layout {
+    flex-direction: column;
+  }
+
   .admin-qr-content {
     padding: 22px 15px;
   }

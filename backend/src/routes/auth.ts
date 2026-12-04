@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express';
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { query } from '../db';
@@ -87,6 +88,80 @@ router.post('/login', async (req: Request, res: Response): Promise<void> => {
   } catch (err: any) {
     console.error('Login error:', err);
     res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// POST /api/auth/google - Verify real Google ID token & login/signup
+router.post('/google', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { credential } = req.body;
+
+    if (!credential || typeof credential !== 'string') {
+      res.status(400).json({ error: 'Google ID token (credential) is required.' });
+      return;
+    }
+
+    const googleRes = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
+    );
+
+    if (!googleRes.ok) {
+      res.status(401).json({ error: 'Invalid or expired Google account token.' });
+      return;
+    }
+
+    const payload = (await googleRes.json()) as {
+      email?: string;
+      email_verified?: string | boolean;
+      name?: string;
+      aud?: string;
+    };
+
+    const configuredClientId = process.env.GOOGLE_CLIENT_ID;
+    if (configuredClientId && payload.aud !== configuredClientId) {
+      res.status(401).json({ error: 'Google token audience mismatch.' });
+      return;
+    }
+
+    const isVerified = payload.email_verified === true || payload.email_verified === 'true';
+    if (!payload.email || !isVerified) {
+      res.status(401).json({ error: 'Google account email is not verified.' });
+      return;
+    }
+
+    const email = payload.email.toLowerCase().trim();
+    const displayName = (payload.name || email.split('@')[0]).trim();
+
+    let userResult = await query(
+      'SELECT id, name, email, role, created_at FROM users WHERE LOWER(email) = $1',
+      [email]
+    );
+
+    let user;
+    if (userResult.rows.length > 0) {
+      user = userResult.rows[0];
+    } else {
+      const randomPasswordHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
+      const insertResult = await query(
+        `INSERT INTO users (name, email, password_hash, role)
+         VALUES ($1, $2, $3, 'attendee')
+         RETURNING id, name, email, role, created_at`,
+        [displayName, email, randomPasswordHash]
+      );
+      user = insertResult.rows[0];
+    }
+
+    const secret = process.env.JWT_SECRET || 'super_secret_eventify_jwt_key_2026';
+    const token = jwt.sign({ userId: user.id, email: user.email, role: user.role }, secret, { expiresIn: '7d' });
+
+    res.json({
+      message: 'Google sign-in successful',
+      user,
+      token,
+    });
+  } catch (err: any) {
+    console.error('Google auth error:', err);
+    res.status(500).json({ error: 'Unable to verify Google login right now.' });
   }
 });
 
