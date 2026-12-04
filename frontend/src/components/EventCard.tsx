@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { EventItem } from '../types/event';
 import { Link } from 'react-router-dom';
 import { getAuthToken, isAuthenticatedUser } from '../utils/auth';
+import { API_BASE_URL } from '../config/env';
 
 
 interface EventCardProps {
@@ -14,7 +15,7 @@ interface EventWithImage extends EventItem {
   imageUrl?: string | null;
 }
 
-const BACKEND_URL = 'http://localhost:5001';
+const BACKEND_URL = API_BASE_URL;
 
 const DEFAULT_IMAGES: Record<string, string> = {
   technology:

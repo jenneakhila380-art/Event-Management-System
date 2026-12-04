@@ -8,6 +8,7 @@ import {
   AuthUser
 } from '../utils/auth';
 import { useTheme } from '../context/ThemeContext';
+import { API_BASE_URL } from '../config/env';
 
 interface NotificationItem {
   id: number;
@@ -48,7 +49,7 @@ export const Navbar: React.FC = () => {
 
       try {
         const response = await fetch(
-          'http://localhost:5001/api/notifications',
+          `${API_BASE_URL}/api/notifications`,
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -98,7 +99,7 @@ export const Navbar: React.FC = () => {
       ) {
         try {
           const res = await fetch(
-            `http://localhost:5001/api/organizers/status?email=${encodeURIComponent(current.email)}`
+            `${API_BASE_URL}/api/organizers/status?email=${encodeURIComponent(current.email)}`
           );
 
           if (res.ok) {
@@ -130,7 +131,7 @@ export const Navbar: React.FC = () => {
             token !== 'google-mock-token'
           ) {
             const meRes = await fetch(
-              'http://localhost:5001/api/auth/me',
+              `${API_BASE_URL}/api/auth/me`,
               {
                 headers: {
                   Authorization: `Bearer ${token}`,
@@ -178,7 +179,7 @@ export const Navbar: React.FC = () => {
       const token = getAuthToken();
 
       const response = await fetch(
-        `http://localhost:5001/api/notifications/${id}/read`,
+        `${API_BASE_URL}/api/notifications/${id}/read`,
         {
           method: 'PUT',
           headers: {
@@ -215,7 +216,7 @@ export const Navbar: React.FC = () => {
       const token = getAuthToken();
 
       const response = await fetch(
-        `http://localhost:5001/api/notifications/${id}`,
+        `${API_BASE_URL}/api/notifications/${id}`,
         {
           method: 'DELETE',
           headers: {

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { setAuthSession } from '../utils/auth';
+import { API_BASE_URL } from '../config/env';
 
 declare global {
   interface Window {
@@ -53,7 +54,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
 
       setLoading(true);
       try {
-        const res = await fetch('http://localhost:5001/api/auth/google', {
+        const res = await fetch(`${API_BASE_URL}/api/auth/google`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ credential: response.credential }),

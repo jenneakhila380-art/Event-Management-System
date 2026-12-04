@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { API_BASE_URL } from '../config/env';
 
 interface TwoFactorStepProps {
   challengeToken: string;
@@ -17,7 +18,7 @@ export const TwoFactorStep: React.FC<TwoFactorStepProps> = ({ challengeToken, on
     setLoading(true);
 
     try {
-      const response = await fetch('http://localhost:5001/api/auth/2fa/verify-login', {
+      const response = await fetch(`${API_BASE_URL}/api/auth/2fa/verify-login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ challengeToken, code: code.trim() }),

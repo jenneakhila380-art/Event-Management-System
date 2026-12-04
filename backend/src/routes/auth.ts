@@ -5,10 +5,11 @@ import jwt from 'jsonwebtoken';
 import { query } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { generateTotpSecret, verifyTotp, buildOtpauthUri } from '../utils/totp';
+import { getJwtSecret } from '../utils/jwtSecret';
 
 const router = Router();
 
-const JWT_SECRET = () => process.env.JWT_SECRET || 'super_secret_eventify_jwt_key_2026';
+const JWT_SECRET = () => getJwtSecret();
 
 // Short-lived token issued after a correct password when 2FA is enabled.
 // It is only accepted by /api/auth/2fa/verify-login (see middleware/auth.ts).
@@ -58,7 +59,7 @@ router.post('/signup', async (req: Request, res: Response): Promise<void> => {
     );
 
     const user = insertResult.rows[0];
-    const secret = process.env.JWT_SECRET || 'super_secret_eventify_jwt_key_2026';
+    const secret = getJwtSecret();
     const token = jwt.sign({ userId: user.id, email: user.email, role: user.role }, secret, { expiresIn: '7d' });
 
     res.status(201).json({

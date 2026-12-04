@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getAuthUser } from '../utils/auth';
 import '../styles/organizer.css';
+import { API_BASE_URL } from '../config/env';
 
 const categories = [
   'Workshops',
@@ -41,7 +42,7 @@ const BecomeOrganizer: React.FC = () => {
     const loadStatus = async () => {
       try {
         const res = await fetch(
-          `http://localhost:5001/api/organizers/status?email=${encodeURIComponent(user.email)}`
+          `${API_BASE_URL}/api/organizers/status?email=${encodeURIComponent(user.email)}`
         );
         if (res.ok) {
           const data = await res.json();
@@ -103,7 +104,7 @@ const BecomeOrganizer: React.FC = () => {
         eventCategories: selectedCategories,
       };
 
-      const response = await fetch('http://localhost:5001/api/organizers/apply', {
+      const response = await fetch(`${API_BASE_URL}/api/organizers/apply`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

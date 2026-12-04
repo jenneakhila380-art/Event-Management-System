@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import AdminSidebar from '../components/AdminSidebar';
 import { getAuthToken } from '../utils/auth';
 import '../styles/admin.css';
+import { API_BASE_URL } from '../config/env';
 
 interface ReportData {
   bookingId: number;
@@ -26,7 +27,7 @@ function Reports() {
         const token = getAuthToken();
 
         const response = await fetch(
-          'http://localhost:5001/api/admin/payments',
+          `${API_BASE_URL}/api/admin/payments`,
           {
             headers: token
               ? { Authorization: `Bearer ${token}` }

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { setAuthSession } from '../utils/auth';
 import { TwoFactorStep } from '../components/TwoFactorStep';
+import { API_BASE_URL } from '../config/env';
 
 const AdminLogin: React.FC = () => {
   const navigate = useNavigate();
@@ -33,7 +34,7 @@ const AdminLogin: React.FC = () => {
     setLoading(true);
 
     try {
-      const response = await fetch('http://localhost:5001/api/auth/login', {
+      const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

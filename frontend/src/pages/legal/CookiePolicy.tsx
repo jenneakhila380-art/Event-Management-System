@@ -1,8 +1,9 @@
 import React from 'react';
 import { LegalPage, LegalSection } from './LegalPage';
+import { LEGAL } from '../../config/legal';
 
 const CookiePolicy: React.FC = () => (
-  <LegalPage title="Cookie Policy" lastUpdated="[Date]">
+  <LegalPage title="Cookie Policy" lastUpdated={LEGAL.lastUpdated}>
     <LegalSection heading="1. What we store">
       <p>Eventify stores a small amount of data in your browser. Most of it is in local storage, which works like a cookie but is not sent to the server with every request.</p>
     </LegalSection>

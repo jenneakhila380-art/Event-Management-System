@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import AdminSidebar from '../components/AdminSidebar';
 import { getAuthToken } from '../utils/auth';
 import '../styles/admin.css';
+import { API_BASE_URL } from '../config/env';
 
 interface Organizer {
   id: number;
@@ -29,7 +30,7 @@ const ManageOrganizers: React.FC = () => {
       const token = getAuthToken();
 
       const response = await fetch(
-        'http://localhost:5001/api/admin/organizers',
+        `${API_BASE_URL}/api/admin/organizers`,
         {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         }
@@ -70,7 +71,7 @@ const ManageOrganizers: React.FC = () => {
       const token = getAuthToken();
 
       const response = await fetch(
-        `http://localhost:5001/api/admin/organizers/${id}`,
+        `${API_BASE_URL}/api/admin/organizers/${id}`,
         {
           method: 'PATCH',
           headers: {

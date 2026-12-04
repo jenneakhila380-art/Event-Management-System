@@ -1,10 +1,11 @@
 import React from 'react';
 import { LegalPage, LegalSection } from './LegalPage';
+import { LEGAL } from '../../config/legal';
 
 const PrivacyPolicy: React.FC = () => (
-  <LegalPage title="Privacy Policy" lastUpdated="[Date]">
+  <LegalPage title="Privacy Policy" lastUpdated={LEGAL.lastUpdated}>
     <LegalSection heading="1. Who we are">
-      <p>Eventify ("we", "us") is an event discovery and ticket booking platform operated by [Company legal name], [registered address]. Contact our privacy team at [privacy email].</p>
+      <p>Eventify ("we", "us") is an event discovery and ticket booking platform operated by {LEGAL.companyName}, {LEGAL.companyAddress}. Contact our privacy team at {LEGAL.privacyEmail}.</p>
     </LegalSection>
 
     <LegalSection heading="2. Information we collect">
@@ -31,11 +32,11 @@ const PrivacyPolicy: React.FC = () => (
     </LegalSection>
 
     <LegalSection heading="6. Retention">
-      <p>We keep account and booking records for as long as your account is active and for [retention period] afterwards where required for accounting or dispute resolution.</p>
+      <p>We keep account and booking records for as long as your account is active and for {LEGAL.retentionPeriod} afterwards where required for accounting or dispute resolution.</p>
     </LegalSection>
 
     <LegalSection heading="7. Your rights">
-      <p>Depending on where you live, you may request access to, correction of, or deletion of your personal information, or object to certain processing. Email [privacy email] to make a request. We will respond within [response period].</p>
+      <p>Depending on where you live, you may request access to, correction of, or deletion of your personal information, or object to certain processing. Email {LEGAL.privacyEmail} to make a request. We will respond within {LEGAL.responseTime}.</p>
     </LegalSection>
 
     <LegalSection heading="8. Security">

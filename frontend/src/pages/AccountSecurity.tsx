@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { getAuthToken, isAuthenticatedUser } from '../utils/auth';
+import { API_BASE_URL } from '../config/env';
 
-const API = 'http://localhost:5001/api/auth';
+const API = `${API_BASE_URL}/api/auth`;
 
 const AccountSecurity: React.FC = () => {
   const token = getAuthToken();

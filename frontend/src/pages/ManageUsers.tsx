@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import AdminSidebar from '../components/AdminSidebar';
 import '../styles/admin.css';
+import { API_BASE_URL } from '../config/env';
 
 interface User {
   id: number;
@@ -23,7 +24,7 @@ const ManageUsers: React.FC = () => {
         const token = localStorage.getItem('eventify_token');
 
         const response = await fetch(
-          'http://localhost:5001/api/admin/users',
+          `${API_BASE_URL}/api/admin/users`,
           {
             headers: {
               Authorization: `Bearer ${token}`

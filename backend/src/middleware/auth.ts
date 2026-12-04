@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import { getJwtSecret } from '../utils/jwtSecret';
 
 export interface AuthRequest extends Request {
   user?: {
@@ -18,7 +19,7 @@ export function authenticate(req: AuthRequest, res: Response, next: NextFunction
   }
 
   const token = authHeader.split(' ')[1];
-  const secret = process.env.JWT_SECRET || 'super_secret_eventify_jwt_key_2026';
+  const secret = getJwtSecret();
 
   try {
     const decoded = jwt.verify(token, secret) as { userId: number; email: string; role: string; purpose?: string };

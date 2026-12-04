@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import AdminSidebar from '../components/AdminSidebar';
 import { getAuthToken } from '../utils/auth';
 import '../styles/admin.css';
+import { API_BASE_URL } from '../config/env';
 
 interface CancellationRequest {
   bookingId: number;
@@ -42,7 +43,7 @@ const ManageCancellations: React.FC = () => {
       const token = getAuthToken();
 
       const response = await fetch(
-        'http://localhost:5001/api/admin/cancellation-requests',
+        `${API_BASE_URL}/api/admin/cancellation-requests`,
         {
           headers: token ? { Authorization: `Bearer ${token}` } : {}
         }
@@ -83,7 +84,7 @@ const ManageCancellations: React.FC = () => {
       const token = getAuthToken();
 
       const response = await fetch(
-        `http://localhost:5001/api/admin/cancellation-requests/${bookingId}`,
+        `${API_BASE_URL}/api/admin/cancellation-requests/${bookingId}`,
         {
           method: 'PATCH',
           headers: {
@@ -123,7 +124,7 @@ const ManageCancellations: React.FC = () => {
       const token = getAuthToken();
 
       const response = await fetch(
-        `http://localhost:5001/api/admin/cancellation-requests/${request.bookingId}/refund`,
+        `${API_BASE_URL}/api/admin/cancellation-requests/${request.bookingId}/refund`,
         {
           method: 'POST',
           headers: {

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import AdminSidebar from '../components/AdminSidebar';
 import { getAuthToken } from '../utils/auth';
 import '../styles/admin.css';
+import { API_BASE_URL } from '../config/env';
 
 interface Category {
   id: number;
@@ -22,7 +23,7 @@ const ManageCategories: React.FC = () => {
   const fetchCategories = async () => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:5001/api/categories');
+      const response = await fetch(`${API_BASE_URL}/api/categories`);
       if (!response.ok) throw new Error('Failed to load categories');
       const data = await response.json();
       setCategories(Array.isArray(data.categories) ? data.categories : []);
@@ -57,7 +58,7 @@ const ManageCategories: React.FC = () => {
 
     try {
       if (editId !== null) {
-        const response = await fetch(`http://localhost:5001/api/categories/${editId}`, {
+        const response = await fetch(`${API_BASE_URL}/api/categories/${editId}`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
@@ -78,7 +79,7 @@ const ManageCategories: React.FC = () => {
           prev.map((c) => (c.id === editId ? data.category : c))
         );
       } else {
-        const response = await fetch('http://localhost:5001/api/categories', {
+        const response = await fetch(`${API_BASE_URL}/api/categories`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -117,7 +118,7 @@ const ManageCategories: React.FC = () => {
 
     try {
       const token = getAuthToken();
-      const response = await fetch(`http://localhost:5001/api/categories/${id}`, {
+      const response = await fetch(`${API_BASE_URL}/api/categories/${id}`, {
         method: 'DELETE',
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });

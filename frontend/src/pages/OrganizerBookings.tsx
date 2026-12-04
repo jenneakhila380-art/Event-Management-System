@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import OrganizerSidebar from '../components/OrganizerSidebar';
 import { getAuthToken } from '../utils/auth';
 import '../styles/organizer-bookings.css';
+import { API_BASE_URL } from '../config/env';
 
 interface Booking {
   bookingId?: string | number;
@@ -29,7 +30,7 @@ function OrganizerBookings() {
     const fetchBookings = async () => {
       try {
         const token = getAuthToken();
-        const response = await fetch('http://localhost:5001/api/organizers/bookings', {
+        const response = await fetch(`${API_BASE_URL}/api/organizers/bookings`, {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
         if (!response.ok) {

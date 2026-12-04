@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import type { FormEvent } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { getAuthToken, isAuthenticatedUser } from '../utils/auth';
+import { API_BASE_URL } from '../config/env';
 
 interface RazorpayResponse {
   razorpay_payment_id: string;
@@ -126,7 +127,7 @@ function Payment() {
     try {
       // 1. Create Razorpay order through backend.
       const orderResponse = await fetch(
-        'http://localhost:5001/api/payments/create-order',
+        `${API_BASE_URL}/api/payments/create-order`,
         {
           method: 'POST',
           headers: {
@@ -158,7 +159,7 @@ function Payment() {
         handler: async (paymentResponse) => {
           try {
             const verifyResponse = await fetch(
-              'http://localhost:5001/api/payments/verify',
+              `${API_BASE_URL}/api/payments/verify`,
               {
                 method: 'POST',
                 headers: {

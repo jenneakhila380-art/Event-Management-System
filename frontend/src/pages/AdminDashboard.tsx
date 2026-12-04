@@ -4,6 +4,7 @@ import AdminSidebar from '../components/AdminSidebar';
 import { getAuthToken } from '../utils/auth';
 import '../styles/admin.css';
 import '../styles/dashboard.css';
+import { API_BASE_URL } from '../config/env';
 
 interface RecentBooking {
   id: number;
@@ -206,7 +207,7 @@ function AdminDashboard() {
         const token = getAuthToken();
 
         const response = await fetch(
-          'http://localhost:5001/api/admin/stats',
+          `${API_BASE_URL}/api/admin/stats`,
           {
             headers: token
               ? { Authorization: `Bearer ${token}` }

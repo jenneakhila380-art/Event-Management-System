@@ -1,14 +1,15 @@
 import React from 'react';
 import { LegalPage, LegalSection } from './LegalPage';
+import { LEGAL } from '../../config/legal';
 
 const TermsOfService: React.FC = () => (
-  <LegalPage title="Terms of Service" lastUpdated="[Date]">
+  <LegalPage title="Terms of Service" lastUpdated={LEGAL.lastUpdated}>
     <LegalSection heading="1. Acceptance">
       <p>By creating an account, booking a ticket, or using Eventify, you agree to these Terms and to our <a href="/privacy">Privacy Policy</a>. If you do not agree, do not use the service.</p>
     </LegalSection>
 
     <LegalSection heading="2. Accounts">
-      <p>You must provide accurate information and keep your password and any two-factor codes confidential. You are responsible for activity under your account. Notify us at [support email] if you suspect unauthorised access.</p>
+      <p>You must provide accurate information and keep your password and any two-factor codes confidential. You are responsible for activity under your account. Notify us at {LEGAL.supportEmail} if you suspect unauthorised access.</p>
     </LegalSection>
 
     <LegalSection heading="3. Bookings and tickets">
@@ -16,7 +17,7 @@ const TermsOfService: React.FC = () => (
     </LegalSection>
 
     <LegalSection heading="4. Payments, cancellations and refunds">
-      <p>Prices are shown in the currency displayed at checkout. Cancellation and refund rules are set by the organiser and shown on the event page, subject to applicable consumer law. [Refund policy details].</p>
+      <p>Prices are shown in the currency displayed at checkout. Cancellation and refund rules are set by the organiser and shown on the event page, subject to applicable consumer law. {LEGAL.refundDetails}.</p>
     </LegalSection>
 
     <LegalSection heading="5. Organisers">
@@ -40,7 +41,7 @@ const TermsOfService: React.FC = () => (
     </LegalSection>
 
     <LegalSection heading="10. Governing law">
-      <p>These Terms are governed by the laws of [jurisdiction]. Courts in [city] have exclusive jurisdiction, subject to any mandatory consumer rights where you live.</p>
+      <p>These Terms are governed by the laws of {LEGAL.jurisdiction}. Courts in {LEGAL.courtCity} have exclusive jurisdiction, subject to any mandatory consumer rights where you live.</p>
     </LegalSection>
   </LegalPage>
 );

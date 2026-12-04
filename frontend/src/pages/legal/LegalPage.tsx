@@ -1,4 +1,5 @@
 import React from 'react';
+import { LEGAL_DRAFT } from '../../config/legal';
 
 interface LegalPageProps {
   title: string;
@@ -10,6 +11,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ title, lastUpdated, childr
   <div style={{ maxWidth: 820, margin: '0 auto', padding: '40px 16px 64px', lineHeight: 1.65 }}>
     <h1 style={{ fontSize: 30, fontWeight: 800, marginBottom: 6 }}>{title}</h1>
     <p style={{ opacity: 0.7, fontSize: 14, marginBottom: 16 }}>Last updated: {lastUpdated}</p>
+    {LEGAL_DRAFT && (
     <div
       role="note"
       style={{
@@ -24,6 +26,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ title, lastUpdated, childr
       This is a draft for the Eventify platform. Have a qualified lawyer review it and replace the bracketed
       placeholders before launch.
     </div>
+    )}
     <div className="legal-content">{children}</div>
   </div>
 );

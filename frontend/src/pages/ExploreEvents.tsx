@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { EventCard } from '../components/EventCard';
 import { EventItem } from '../types/event';
+import { API_BASE_URL } from '../config/env';
 
 interface Category {
   id: number;
@@ -68,8 +69,8 @@ export const ExploreEvents: React.FC = () => {
 
       try {
         const [eventsResponse, categoriesResponse] = await Promise.all([
-          fetch('http://localhost:5001/api/events'),
-          fetch('http://localhost:5001/api/categories')
+          fetch(`${API_BASE_URL}/api/events`),
+          fetch(`${API_BASE_URL}/api/categories`)
         ]);
 
         const eventsData: EventsResponse = await eventsResponse.json();

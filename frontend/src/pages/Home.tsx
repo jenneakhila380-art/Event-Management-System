@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { EventCard } from '../components/EventCard';
 import { INITIAL_EVENTS } from '../data/mockEvents';
+import { API_BASE_URL } from '../config/env';
 
 export const Home: React.FC = () => {
   const navigate = useNavigate();
@@ -10,7 +11,7 @@ export const Home: React.FC = () => {
   const [featuredEvents, setFeaturedEvents] = useState<any[]>(INITIAL_EVENTS.slice(0, 3));
 
   React.useEffect(() => {
-    fetch('http://localhost:5001/api/events?featured=true')
+    fetch(`${API_BASE_URL}/api/events?featured=true`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.events?.length) {

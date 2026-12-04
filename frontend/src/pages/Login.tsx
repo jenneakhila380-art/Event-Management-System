@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { setAuthSession, loginAsGuest } from '../utils/auth';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { TwoFactorStep } from '../components/TwoFactorStep';
+import { API_BASE_URL } from '../config/env';
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -36,7 +37,7 @@ const Login: React.FC = () => {
     setLoading(true);
 
     try {
-      const response = await fetch('http://localhost:5001/api/auth/login', {
+      const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

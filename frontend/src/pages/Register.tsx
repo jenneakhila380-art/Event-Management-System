@@ -5,6 +5,7 @@ import {
   loginAsGuest
 } from '../utils/auth';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
+import { API_BASE_URL } from '../config/env';
 
 const Register: React.FC = () => {
   const navigate = useNavigate();
@@ -41,7 +42,7 @@ const Register: React.FC = () => {
 
     try {
       const response = await fetch(
-        'http://localhost:5001/api/auth/signup',
+        `${API_BASE_URL}/api/auth/signup`,
         {
           method: 'POST',
           headers: {
