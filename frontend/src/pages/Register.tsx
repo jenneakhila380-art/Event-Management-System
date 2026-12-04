@@ -19,6 +19,7 @@ const Register: React.FC = () => {
   const [role, setRole] = useState<'attendee' | 'organizer'>('attendee');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const handleRegister = async (
     e: React.FormEvent<HTMLFormElement>
@@ -50,7 +51,8 @@ const Register: React.FC = () => {
             name: name.trim(),
             email: email.trim(),
             password,
-            role: 'attendee'
+            role: 'attendee',
+            acceptedTerms
           })
         }
       );
@@ -178,7 +180,20 @@ const Register: React.FC = () => {
             required
           />
 
-          <button type="submit" disabled={loading}>
+          <label style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', fontSize: '13px', fontWeight: 400, margin: '4px 0 12px' }}>
+            <input
+              type="checkbox"
+              checked={acceptedTerms}
+              onChange={(e) => setAcceptedTerms(e.target.checked)}
+              style={{ width: 'auto', marginTop: '3px' }}
+            />
+            <span>
+              I agree to the <Link to="/terms" target="_blank">Terms of Service</Link> and{' '}
+              <Link to="/privacy" target="_blank">Privacy Policy</Link>.
+            </span>
+          </label>
+
+          <button type="submit" disabled={loading || !acceptedTerms}>
             {loading ? 'Creating Account...' : 'Create Account'}
           </button>
 

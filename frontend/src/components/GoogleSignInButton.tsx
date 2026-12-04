@@ -29,6 +29,7 @@ declare global {
 interface GoogleSignInButtonProps {
   onSuccess: () => void;
   onError: (msg: string) => void;
+  onTwoFactor?: (challengeToken: string) => void;
 }
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
@@ -36,6 +37,7 @@ const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undef
 export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
   onSuccess,
   onError,
+  onTwoFactor,
 }) => {
   const buttonContainerRef = useRef<HTMLDivElement | null>(null);
   const [loading, setLoading] = useState(false);
@@ -60,6 +62,11 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
         const data = await res.json();
         if (!res.ok) {
           throw new Error(data.error || 'Google authentication failed.');
+        }
+
+        if (data.requires2fa && data.challengeToken) {
+          onTwoFactor?.(data.challengeToken);
+          return;
         }
 
         setAuthSession(data.token, data.user);

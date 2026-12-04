@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { setAuthSession, loginAsGuest } from '../utils/auth';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
+import { TwoFactorStep } from '../components/TwoFactorStep';
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -14,6 +15,14 @@ const Login: React.FC = () => {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [challengeToken, setChallengeToken] = useState<string | null>(null);
+
+  const finishLogin = (token: string, user: any) => {
+    setAuthSession(token, user);
+    localStorage.setItem('token', token);
+    localStorage.setItem('user', JSON.stringify(user));
+    navigate(redirectTo, { replace: true });
+  };
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -44,12 +53,13 @@ const Login: React.FC = () => {
         throw new Error(data.error || 'Invalid email or password');
       }
 
-      // Save token and user in session (supports both keys for compatibility)
-      setAuthSession(data.token, data.user);
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('user', JSON.stringify(data.user));
+      if (data.requires2fa) {
+        setChallengeToken(data.challengeToken);
+        return;
+      }
 
-      navigate(redirectTo, { replace: true });
+      // Save token and user in session (supports both keys for compatibility)
+      finishLogin(data.token, data.user);
     } catch (err: any) {
       // Graceful offline fallback: if backend is unreachable, offer demo/guest login
       if (err.message?.includes('Failed to fetch') || err.name === 'TypeError') {
@@ -110,6 +120,13 @@ const Login: React.FC = () => {
           </div>
         )}
 
+        {challengeToken ? (
+          <TwoFactorStep
+            challengeToken={challengeToken}
+            onVerified={(data) => finishLogin(data.token, data.user)}
+            onCancel={() => setChallengeToken(null)}
+          />
+        ) : (
         <form onSubmit={handleLogin}>
           <label>Email Address</label>
           <input
@@ -140,6 +157,7 @@ const Login: React.FC = () => {
           <GoogleSignInButton
             onSuccess={() => navigate(redirectTo, { replace: true })}
             onError={(msg) => setErrorMsg(msg)}
+            onTwoFactor={(token) => setChallengeToken(token)}
           />
 
           <button
@@ -151,6 +169,7 @@ const Login: React.FC = () => {
             Continue as Guest
           </button>
         </form>
+        )}
 
         <p className="auth-switch">
           Don't have an account? <Link to="/register" state={redirectState}>Register</Link>

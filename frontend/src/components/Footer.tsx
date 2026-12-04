@@ -55,8 +55,9 @@ export const Footer: React.FC = () => {
         <div className="border-t border-outline/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-outline">
           <p>© 2026 Eventify Platform. All rights reserved.</p>
           <div className="flex items-center gap-4">
-            <span className="hover:text-on-surface cursor-pointer transition-colors">Privacy Policy</span>
-            <span className="hover:text-on-surface cursor-pointer transition-colors">Terms of Service</span>
+            <Link to="/privacy" className="hover:text-on-surface transition-colors">Privacy Policy</Link>
+            <Link to="/terms" className="hover:text-on-surface transition-colors">Terms of Service</Link>
+            <Link to="/cookies" className="hover:text-on-surface transition-colors">Cookie Policy</Link>
             <span className="hover:text-on-surface cursor-pointer transition-colors">Support</span>
           </div>
         </div>

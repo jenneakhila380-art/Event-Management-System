@@ -457,6 +457,15 @@ export const Navbar: React.FC = () => {
                 </span>
               </div>
 
+              <Link
+                to="/account/security"
+                className={`px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-[#1c1f2d] dark:hover:bg-[#262938] text-xs text-gray-700 dark:text-slate-200 transition-colors border border-gray-200 dark:border-white/10 inline-flex items-center gap-1 ${isActive('/account/security') ? 'font-semibold' : ''}`}
+                title="Account security (2FA)"
+              >
+                <span className="material-symbols-outlined text-[16px]">shield_lock</span>
+                <span className="hidden xl:inline">Security</span>
+              </Link>
+
               <button
                 onClick={handleLogout}
                 className="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-[#1c1f2d] dark:hover:bg-[#262938] text-xs text-gray-700 dark:text-slate-200 hover:text-gray-900 dark:hover:text-white transition-colors border border-gray-200 dark:border-white/10 cursor-pointer"
