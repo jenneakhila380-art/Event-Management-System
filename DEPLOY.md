@@ -2,7 +2,6 @@
 
 ## 1. Before the first deploy
 - **Back up the production database.** On startup the backend runs `initDb()`, which adds new columns to `users` (`twofa_secret`, `twofa_enabled`, `terms_accepted_at`, `privacy_accepted_at`). These changes are additive (`ADD COLUMN IF NOT EXISTS`) and don't remove data.
-- Fill in the legal details in the frontend environment (see `frontend/.env.example`), or accept that the Privacy, Terms and Cookie pages will still show placeholders and a draft warning. Have a lawyer review the text.
 
 ## 2. Backend (API)
 Environment variables:
@@ -29,7 +28,6 @@ Set these at build time (they are compiled into the bundle, so changing them nee
 | --- | --- |
 | `VITE_API_URL` | `https://api.your-domain.com` |
 | `VITE_GOOGLE_CLIENT_ID` | your Google OAuth client ID |
-| `VITE_LEGAL_*` | see `frontend/.env.example` |
 
 ```bash
 cd frontend
