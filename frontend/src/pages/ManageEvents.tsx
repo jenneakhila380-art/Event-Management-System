@@ -5,6 +5,8 @@ import { INITIAL_EVENTS } from '../data/mockEvents';
 import { EventItem } from '../types/event';
 import '../styles/admin.css';
 import { API_BASE_URL } from '../config/env';
+import { getAuthToken } from '../utils/auth';
+
 
 function ManageEvents() {
   const navigate = useNavigate();
@@ -37,29 +39,47 @@ function ManageEvents() {
     fetchEvents();
   }, []);
 
-  const handleDelete = async (id: number, title: string) => {
-    if (!window.confirm(`Are you sure you want to delete "${title}"?`)) {
+const handleDelete = async (id: number, title: string) => {
+  if (!window.confirm(`Are you sure you want to delete "${title}"?`)) {
+    return;
+  }
+
+  try {
+    const token = getAuthToken();
+
+    if (!token) {
+      alert('Please login again. Authentication token missing.');
       return;
     }
 
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/events/${id}`,
-        { method: 'DELETE' }
-      );
-
-      if (!response.ok) {
-        alert('Could not delete event from the server.');
-        return;
+    const response = await fetch(
+      `${API_BASE_URL}/api/events/${id}`,
+      {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
       }
+    );
 
-      setEvents((previous) => previous.filter((event) => event.id !== id));
-      alert('Event deleted successfully!');
-    } catch (error) {
-      console.error('Delete error:', error);
-      alert('Server connection failed. Event was not deleted.');
+    const data = await response.json();
+
+    if (!response.ok) {
+      console.error('Delete failed:', response.status, data);
+      alert(data.error || 'Could not delete event.');
+      return;
     }
-  };
+
+    setEvents((previous) =>
+      previous.filter((event) => event.id !== id)
+    );
+
+    alert('Event deleted successfully!');
+  } catch (error) {
+    console.error('Delete error:', error);
+    alert('Server connection failed.');
+  }
+};
 
   const handleUpdate = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -72,7 +92,8 @@ function ManageEvents() {
         {
           method: 'PUT',
           headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            Authorization:`Bearer ${getAuthToken()}`
           },
           body: JSON.stringify(editingEvent)
         }
