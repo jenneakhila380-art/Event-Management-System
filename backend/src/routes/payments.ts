@@ -1,29 +1,12 @@
 import { Router, Response } from 'express';
-import Razorpay from 'razorpay';
 import { query, pool } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import crypto from 'crypto';
+import { getRazorpay } from '../utils/razorpay';
 
 const router = Router();
 
-// Initialize Razorpay
-const getRazorpay = () => {
-  const keyId = process.env.RAZORPAY_KEY_ID;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET;
-
-  if (!keyId || !keySecret) {
-    throw new Error('Razorpay API credentials are missing.');
-  }
-
-  return new Razorpay({
-    key_id: keyId,
-    key_secret: keySecret,
-  });
-};
-
-// 
-// POST /api/payments/create-order
-//
+// POST /api/payments/create-order//
 
 router.post(
   '/create-order',

@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { pool } from '../db';
 import { authenticate, authorizeAdmin } from '../middleware/auth';
-import Razorpay from 'razorpay';
+import { getRazorpay } from '../utils/razorpay';
 
 const router = Router();
 
