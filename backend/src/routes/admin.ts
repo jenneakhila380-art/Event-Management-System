@@ -5,20 +5,6 @@ import Razorpay from 'razorpay';
 
 const router = Router();
 
-const getRazorpay = () => {
-  const keyId = process.env.RAZORPAY_KEY_ID;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET;
-
-  if (!keyId || !keySecret) {
-    throw new Error('Razorpay credentials are missing.');
-  }
-
-  return new Razorpay({
-    key_id: keyId,
-    key_secret: keySecret,
-  });
-};
-
 // GET /api/admin/stats
 router.get(
   '/stats',

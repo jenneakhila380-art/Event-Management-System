@@ -133,7 +133,7 @@ input {
 /*HERO SECTION */
 
 .hero {
-    min-height: 570px;
+    min-height: 500px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -605,9 +605,7 @@ input {
 }
 
 
-/* =========================
-   RESPONSIVE DESIGN
-========================= */
+/* RESPONSIVE DESIGN */
 
 @media (max-width: 1000px) {
 
@@ -888,4 +886,35 @@ input {
     .nav-buttons {
         gap: 9px;
     }
+}
+/* GLOBAL UI SIZE ADJUSTMENT */
+
+html {
+    font-size: 15px;
+}
+
+.navbar {
+    padding: 16px 6%;
+}
+
+.hero {
+    min-height: 480px;
+    padding: 60px 6%;
+    gap: 35px;
+}
+
+.hero h1 {
+    font-size: clamp(36px, 4vw, 56px);
+}
+
+.section {
+    padding: 65px 6%;
+}
+
+.about-section {
+    padding: 70px 6%;
+}
+
+.image-card {
+    height: 340px;
 }
