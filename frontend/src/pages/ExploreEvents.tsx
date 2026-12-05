@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { EventCard } from '../components/EventCard';
 import { EventItem } from '../types/event';
+import { API_BASE_URL } from '../config/env';
 
 interface Category {
   id: number;
@@ -68,8 +69,8 @@ export const ExploreEvents: React.FC = () => {
 
       try {
         const [eventsResponse, categoriesResponse] = await Promise.all([
-          fetch('http://localhost:5001/api/events'),
-          fetch('http://localhost:5001/api/categories')
+          fetch(`${API_BASE_URL}/api/events`),
+          fetch(`${API_BASE_URL}/api/categories`)
         ]);
 
         const eventsData: EventsResponse = await eventsResponse.json();
@@ -306,7 +307,7 @@ export const ExploreEvents: React.FC = () => {
             <div className="md:col-span-2 flex items-center">
               <button
                 type="button"
-                className="w-full h-full min-h-[48px] rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary-container font-bold text-sm shadow-[0_0_20px_rgba(160,120,255,0.35)] flex items-center justify-center gap-2 hover:scale-[1.02] transition-transform"
+                className="w-full h-full min-h-[48px] rounded-xl bg-gradient-to-r from-primary-container to-secondary text-white dark:text-on-primary-container font-bold text-sm shadow-[0_0_20px_rgba(160,120,255,0.35)] flex items-center justify-center gap-2 hover:scale-[1.02] transition-transform cursor-pointer"
                 onClick={() => {
                   const params = new URLSearchParams(searchParams);
 
@@ -325,8 +326,8 @@ export const ExploreEvents: React.FC = () => {
                   setSearchParams(params);
                 }}
               >
-                <span>Filter</span>
-                <span className="material-symbols-outlined text-sm">tune</span>
+                <span>Search</span>
+                <span className="material-symbols-outlined text-sm">search</span>
               </button>
             </div>
 
@@ -363,13 +364,13 @@ export const ExploreEvents: React.FC = () => {
         </section>
 
         {/* Toolbar */}
-        <div className="flex items-center justify-between gap-4 mb-8 pt-4 border-t border-outline/15">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-8 pt-4 border-t border-outline/15">
 
           <div className="text-xs font-semibold text-on-surface-variant">
             Showing <span className="text-primary font-bold text-sm">{filteredEvents.length}</span> live events
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
 
             <select
               value={priceFilter}

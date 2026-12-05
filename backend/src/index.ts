@@ -19,6 +19,7 @@ import paymentsRoutes from './routes/payments';
 import checkinRoutes from './routes/checkin';
 
 import { swaggerSpec } from './swagger';
+import { getJwtSecret } from './utils/jwtSecret';
 
 import eventImagesRoutes from './routes/eventImages';
 import wishlistRoutes from './routes/wishlist';
@@ -26,6 +27,9 @@ import notificationRoutes from './routes/notifications';
 
 
 dotenv.config();
+
+// Fail fast at startup if production is missing a real JWT secret.
+getJwtSecret();
 
 const app = express();
 const PORT = process.env.PORT || 5001;

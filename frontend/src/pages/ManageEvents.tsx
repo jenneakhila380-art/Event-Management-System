@@ -4,6 +4,7 @@ import AdminSidebar from '../components/AdminSidebar';
 import { INITIAL_EVENTS } from '../data/mockEvents';
 import { EventItem } from '../types/event';
 import '../styles/admin.css';
+import { API_BASE_URL } from '../config/env';
 
 function ManageEvents() {
   const navigate = useNavigate();
@@ -16,7 +17,7 @@ function ManageEvents() {
     setLoading(true);
 
     try {
-      const response = await fetch('http://localhost:5001/api/events');
+      const response = await fetch(`${API_BASE_URL}/api/events`);
 
       if (!response.ok) {
         throw new Error('Unable to fetch events');
@@ -43,7 +44,7 @@ function ManageEvents() {
 
     try {
       const response = await fetch(
-        `http://localhost:5001/api/events/${id}`,
+        `${API_BASE_URL}/api/events/${id}`,
         { method: 'DELETE' }
       );
 
@@ -67,7 +68,7 @@ function ManageEvents() {
 
     try {
       const response = await fetch(
-        `http://localhost:5001/api/events/${editingEvent.id}`,
+        `${API_BASE_URL}/api/events/${editingEvent.id}`,
         {
           method: 'PUT',
           headers: {

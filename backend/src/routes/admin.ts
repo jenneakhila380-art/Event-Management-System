@@ -361,7 +361,7 @@ router.patch(
   authorizeAdmin,
   async (req: Request, res: Response): Promise<void> => {
     try {
-      const { id } = req.params;
+      const id = String(req.params.id);
       const { status } = req.body;
 
       if (!/^\d+$/.test(id)) {
@@ -502,7 +502,7 @@ router.post(
   authenticate,
   authorizeAdmin,
   async (req: Request, res: Response): Promise<void> => {
-    const { id } = req.params;
+    const id = String(req.params.id);
     let refundRequestStarted = false;
 
     try {

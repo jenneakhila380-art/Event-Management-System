@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getAuthToken } from '../utils/auth';
 import '../styles/admin.css';
+import { API_BASE_URL } from '../config/env';
 
 interface Category {
   id: number;
@@ -28,7 +29,7 @@ function AddEvent() {
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const response = await fetch('http://localhost:5001/api/categories');
+        const response = await fetch(`${API_BASE_URL}/api/categories`);
 
         if (!response.ok) {
           throw new Error('Unable to load categories.');
@@ -108,7 +109,7 @@ function AddEvent() {
         status: 'Published'
       };
 
-      const response = await fetch('http://localhost:5001/api/events', {
+      const response = await fetch(`${API_BASE_URL}/api/events`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -134,7 +135,7 @@ function AddEvent() {
         formData.append('image', selectedImage);
 
         const imageResponse = await fetch(
-          `http://localhost:5001/api/events/${eventId}/image`,
+          `${API_BASE_URL}/api/events/${eventId}/image`,
           {
             method: 'POST',
             headers: {

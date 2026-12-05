@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { EventItem } from '../types/event';
 import { getAuthUser,getAuthToken, isAuthenticatedUser } from '../utils/auth';
+import { API_BASE_URL } from '../config/env';
 
 interface EventWithImage extends EventItem {
   image_url?: string | null;
@@ -30,7 +31,7 @@ interface EventFeedback {
   created_at: string;
   attendee_name: string;
 }
-const BACKEND_URL = 'http://localhost:5001';
+const BACKEND_URL = API_BASE_URL;
 
 function EventDetails() {
   const { eventId } = useParams();

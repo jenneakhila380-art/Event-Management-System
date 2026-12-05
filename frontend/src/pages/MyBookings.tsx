@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { getAuthUser, getAuthToken, isAuthenticatedUser } from '../utils/auth';
 import { QRCodeSVG } from 'qrcode.react';
+import { API_BASE_URL } from '../config/env';
 
 interface Booking {
   bookingId: number;
@@ -41,7 +42,7 @@ function MyBookings() {
       const token = getAuthToken();
 
       const response = await fetch(
-        'http://localhost:5001/api/registrations/my-bookings',
+        `${API_BASE_URL}/api/registrations/my-bookings`,
         {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         }
@@ -123,7 +124,7 @@ function MyBookings() {
       const token = getAuthToken();
 
       const response = await fetch(
-        `http://localhost:5001/api/registrations/${bookingId}`,
+        `${API_BASE_URL}/api/registrations/${bookingId}`,
         {
           method: 'DELETE',
           headers: {

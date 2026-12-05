@@ -13,6 +13,7 @@ import {
 import OrganizerSidebar from '../components/OrganizerSidebar';
 import { getAuthToken } from '../utils/auth';
 import '../styles/organizer-dashboard.css';
+import { API_BASE_URL } from '../config/env';
 
 interface EventItem {
   id?: string | number;
@@ -51,7 +52,7 @@ function OrganizerDashboard() {
     const fetchDashboard = async () => {
       try {
         const token = getAuthToken();
-        const response = await fetch('http://localhost:5001/api/organizers/dashboard', {
+        const response = await fetch(`${API_BASE_URL}/api/organizers/dashboard`, {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
 

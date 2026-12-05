@@ -1,18 +1,44 @@
 import { Router, Request, Response } from 'express';
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { query } from '../db';
 import { authenticate, AuthRequest } from '../middleware/auth';
+import { generateTotpSecret, verifyTotp, buildOtpauthUri } from '../utils/totp';
+import { getJwtSecret } from '../utils/jwtSecret';
 
 const router = Router();
+
+const JWT_SECRET = () => getJwtSecret();
+
+// Short-lived token issued after a correct password when 2FA is enabled.
+// It is only accepted by /api/auth/2fa/verify-login (see middleware/auth.ts).
+function issueTwoFactorChallenge(userId: number): string {
+  return jwt.sign({ userId, purpose: '2fa' }, JWT_SECRET(), { expiresIn: '5m' });
+}
+
+function publicUser(row: any) {
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    role: row.role,
+    created_at: row.created_at
+  };
+}
 
 // POST /api/auth/signup
 router.post('/signup', async (req: Request, res: Response): Promise<void> => {
   try {
-    const { name, email, password, role } = req.body;
+    const { name, email, password, role, acceptedTerms } = req.body;
 
     if (!name || !email || !password) {
       res.status(400).json({ error: 'Name, email, and password are required' });
+      return;
+    }
+
+    if (acceptedTerms !== true) {
+      res.status(400).json({ error: 'You must accept the Terms of Service and Privacy Policy to create an account.' });
       return;
     }
 
@@ -26,14 +52,14 @@ router.post('/signup', async (req: Request, res: Response): Promise<void> => {
     const userRole = role === 'organizer' ? 'organizer' : 'attendee';
 
     const insertResult = await query(
-      `INSERT INTO users (name, email, password_hash, role)
-       VALUES ($1, $2, $3, $4)
+      `INSERT INTO users (name, email, password_hash, role, terms_accepted_at, privacy_accepted_at)
+       VALUES ($1, $2, $3, $4, NOW(), NOW())
        RETURNING id, name, email, role, created_at`,
       [name.trim(), email.toLowerCase().trim(), passwordHash, userRole]
     );
 
     const user = insertResult.rows[0];
-    const secret = process.env.JWT_SECRET || 'super_secret_eventify_jwt_key_2026';
+    const secret = getJwtSecret();
     const token = jwt.sign({ userId: user.id, email: user.email, role: user.role }, secret, { expiresIn: '7d' });
 
     res.status(201).json({
@@ -70,7 +96,15 @@ router.post('/login', async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    const secret = process.env.JWT_SECRET || 'super_secret_eventify_jwt_key_2026';
+    if (user.twofa_enabled) {
+      res.json({
+        requires2fa: true,
+        challengeToken: issueTwoFactorChallenge(user.id)
+      });
+      return;
+    }
+
+    const secret = JWT_SECRET();
     const token = jwt.sign({ userId: user.id, email: user.email, role: user.role }, secret, { expiresIn: '7d' });
 
     res.json({
@@ -86,6 +120,225 @@ router.post('/login', async (req: Request, res: Response): Promise<void> => {
     });
   } catch (err: any) {
     console.error('Login error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// POST /api/auth/google - Verify real Google ID token & login/signup
+router.post('/google', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { credential } = req.body;
+
+    if (!credential || typeof credential !== 'string') {
+      res.status(400).json({ error: 'Google ID token (credential) is required.' });
+      return;
+    }
+
+    const googleRes = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
+    );
+
+    if (!googleRes.ok) {
+      res.status(401).json({ error: 'Invalid or expired Google account token.' });
+      return;
+    }
+
+    const payload = (await googleRes.json()) as {
+      email?: string;
+      email_verified?: string | boolean;
+      name?: string;
+      aud?: string;
+    };
+
+    const configuredClientId = process.env.GOOGLE_CLIENT_ID;
+    if (configuredClientId && payload.aud !== configuredClientId) {
+      res.status(401).json({ error: 'Google token audience mismatch.' });
+      return;
+    }
+
+    const isVerified = payload.email_verified === true || payload.email_verified === 'true';
+    if (!payload.email || !isVerified) {
+      res.status(401).json({ error: 'Google account email is not verified.' });
+      return;
+    }
+
+    const email = payload.email.toLowerCase().trim();
+    const displayName = (payload.name || email.split('@')[0]).trim();
+
+    let userResult = await query(
+      'SELECT id, name, email, role, created_at, twofa_enabled FROM users WHERE LOWER(email) = $1',
+      [email]
+    );
+
+    let user;
+    if (userResult.rows.length > 0) {
+      user = userResult.rows[0];
+    } else {
+      const randomPasswordHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
+      const insertResult = await query(
+        `INSERT INTO users (name, email, password_hash, role)
+         VALUES ($1, $2, $3, 'attendee')
+         RETURNING id, name, email, role, created_at`,
+        [displayName, email, randomPasswordHash]
+      );
+      user = insertResult.rows[0];
+    }
+
+    if (user.twofa_enabled) {
+      res.json({
+        requires2fa: true,
+        challengeToken: issueTwoFactorChallenge(user.id)
+      });
+      return;
+    }
+
+    const secret = JWT_SECRET();
+    const token = jwt.sign({ userId: user.id, email: user.email, role: user.role }, secret, { expiresIn: '7d' });
+
+    res.json({
+      message: 'Google sign-in successful',
+      user: publicUser(user),
+      token,
+    });
+  } catch (err: any) {
+    console.error('Google auth error:', err);
+    res.status(500).json({ error: 'Unable to verify Google login right now.' });
+  }
+});
+
+// POST /api/auth/2fa/verify-login - exchange password challenge + TOTP code for a session
+router.post('/2fa/verify-login', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { challengeToken, code } = req.body;
+    if (!challengeToken || typeof challengeToken !== 'string' || !code) {
+      res.status(400).json({ error: 'Challenge token and code are required.' });
+      return;
+    }
+
+    let payload: any;
+    try {
+      payload = jwt.verify(challengeToken, JWT_SECRET());
+    } catch {
+      res.status(401).json({ error: 'Verification expired. Please sign in again.' });
+      return;
+    }
+    if (payload.purpose !== '2fa') {
+      res.status(401).json({ error: 'Invalid verification token.' });
+      return;
+    }
+
+    const result = await query(
+      'SELECT id, name, email, role, created_at, twofa_secret, twofa_enabled FROM users WHERE id = $1',
+      [payload.userId]
+    );
+    const user = result.rows[0];
+    if (!user || !user.twofa_enabled || !user.twofa_secret) {
+      res.status(401).json({ error: 'Two-factor authentication is not enabled for this account.' });
+      return;
+    }
+
+    if (!verifyTotp(user.twofa_secret, String(code).trim())) {
+      res.status(401).json({ error: 'Invalid verification code.' });
+      return;
+    }
+
+    const token = jwt.sign({ userId: user.id, email: user.email, role: user.role }, JWT_SECRET(), { expiresIn: '7d' });
+    res.json({ message: 'Login successful', user: publicUser(user), token });
+  } catch (err: any) {
+    console.error('2FA verify-login error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// GET /api/auth/2fa/status (Protected)
+router.get('/2fa/status', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const result = await query('SELECT twofa_enabled FROM users WHERE id = $1', [req.user?.userId]);
+    if (result.rows.length === 0) {
+      res.status(404).json({ error: 'User not found' });
+      return;
+    }
+    res.json({ enabled: result.rows[0].twofa_enabled === true });
+  } catch (err: any) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// POST /api/auth/2fa/setup (Protected) - creates a pending secret; 2FA is not active until enabled
+router.post('/2fa/setup', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const result = await query('SELECT email, twofa_enabled FROM users WHERE id = $1', [req.user?.userId]);
+    if (result.rows.length === 0) {
+      res.status(404).json({ error: 'User not found' });
+      return;
+    }
+    if (result.rows[0].twofa_enabled) {
+      res.status(409).json({ error: '2FA is already enabled. Disable it first to set up a new device.' });
+      return;
+    }
+
+    const secret = generateTotpSecret();
+    await query('UPDATE users SET twofa_secret = $1 WHERE id = $2', [secret, req.user?.userId]);
+
+    res.json({
+      secret,
+      otpauthUri: buildOtpauthUri(secret, result.rows[0].email)
+    });
+  } catch (err: any) {
+    console.error('2FA setup error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// POST /api/auth/2fa/enable (Protected) - confirms the pending secret with a valid code
+router.post('/2fa/enable', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { code } = req.body;
+    const result = await query('SELECT twofa_secret, twofa_enabled FROM users WHERE id = $1', [req.user?.userId]);
+    const row = result.rows[0];
+
+    if (!row || !row.twofa_secret) {
+      res.status(400).json({ error: 'Start 2FA setup first.' });
+      return;
+    }
+    if (row.twofa_enabled) {
+      res.status(409).json({ error: '2FA is already enabled.' });
+      return;
+    }
+    if (!verifyTotp(row.twofa_secret, String(code ?? '').trim())) {
+      res.status(400).json({ error: 'Invalid verification code. Check the time on your device and try again.' });
+      return;
+    }
+
+    await query('UPDATE users SET twofa_enabled = true WHERE id = $1', [req.user?.userId]);
+    res.json({ message: 'Two-factor authentication is now enabled.' });
+  } catch (err: any) {
+    console.error('2FA enable error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// POST /api/auth/2fa/disable (Protected) - requires password and a current code
+router.post('/2fa/disable', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { password, code } = req.body;
+    const result = await query('SELECT password_hash, twofa_secret, twofa_enabled FROM users WHERE id = $1', [req.user?.userId]);
+    const row = result.rows[0];
+
+    if (!row || !row.twofa_enabled) {
+      res.status(400).json({ error: '2FA is not enabled.' });
+      return;
+    }
+    const passwordOk = typeof password === 'string' && (await bcrypt.compare(password, row.password_hash));
+    if (!passwordOk || !verifyTotp(row.twofa_secret, String(code ?? '').trim())) {
+      res.status(401).json({ error: 'Password or verification code is incorrect.' });
+      return;
+    }
+
+    await query('UPDATE users SET twofa_enabled = false, twofa_secret = NULL WHERE id = $1', [req.user?.userId]);
+    res.json({ message: 'Two-factor authentication has been disabled.' });
+  } catch (err: any) {
+    console.error('2FA disable error:', err);
     res.status(500).json({ error: 'Internal server error' });
   }
 });

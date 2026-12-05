@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { EventItem } from '../types/event';
 import { getAuthUser, getAuthToken, isAuthenticatedUser } from '../utils/auth';
+import { API_BASE_URL } from '../config/env';
 
 function BookTicket() {
   const { eventId } = useParams();
@@ -48,7 +49,7 @@ function BookTicket() {
         }
 
         const response = await fetch(
-          `http://localhost:5001/api/events/${eventId}`
+          `${API_BASE_URL}/api/events/${eventId}`
         );
 
         const data = await response.json();
@@ -156,7 +157,7 @@ function BookTicket() {
       }
 
       const response = await fetch(
-        'http://localhost:5001/api/registrations',
+        `${API_BASE_URL}/api/registrations`,
         {
           method: 'POST',
           headers: {

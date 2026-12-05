@@ -206,6 +206,10 @@
 }
 
 @media (max-width: 768px) {
+  .organizer-attendees-layout {
+    flex-direction: column;
+  }
+
   .organizer-attendees-content {
     padding: 22px 16px;
   }

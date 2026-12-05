@@ -4,6 +4,7 @@ import AdminSidebar from '../components/AdminSidebar';
 import { getAuthToken } from '../utils/auth';
 import { parseEventifyQR } from '../utils/qr';
 import '../styles/admin-qr-scanner.css';
+import { API_BASE_URL } from '../config/env';
 
 interface CheckInResult {
   success: boolean;
@@ -74,7 +75,7 @@ function AdminQRScanner() {
       }
 
       const response = await fetch(
-        'http://localhost:5001/api/checkin/verify',
+        `${API_BASE_URL}/api/checkin/verify`,
         {
           method: 'POST',
           headers: {
@@ -302,6 +303,7 @@ function AdminQRScanner() {
             onSubmit={handleManualSubmit}
             style={{
               display: 'flex',
+              flexWrap: 'wrap',
               gap: '10px',
               maxWidth: '500px',
               margin: '20px auto 0',

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import AdminSidebar from '../components/AdminSidebar';
 import { getAuthToken } from '../utils/auth';
 import '../styles/admin.css';
+import { API_BASE_URL } from '../config/env';
 
 interface Report {
   reportId: string | number;
@@ -21,7 +22,7 @@ const ReportedContent: React.FC = () => {
     setLoading(true);
     try {
       const token = getAuthToken();
-      const response = await fetch('http://localhost:5001/api/reports', {
+      const response = await fetch(`${API_BASE_URL}/api/reports`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (!response.ok) throw new Error('Unable to load reports');
@@ -45,7 +46,7 @@ const ReportedContent: React.FC = () => {
   ) => {
     try {
       const token = getAuthToken();
-      const response = await fetch(`http://localhost:5001/api/reports/${reportId}`, {
+      const response = await fetch(`${API_BASE_URL}/api/reports/${reportId}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -81,7 +82,7 @@ const ReportedContent: React.FC = () => {
 
     try {
       const token = getAuthToken();
-      const response = await fetch(`http://localhost:5001/api/reports/${reportId}`, {
+      const response = await fetch(`${API_BASE_URL}/api/reports/${reportId}`, {
         method: 'DELETE',
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });

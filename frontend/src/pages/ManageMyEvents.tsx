@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import OrganizerSidebar from '../components/OrganizerSidebar';
 import { getAuthToken } from '../utils/auth';
 import '../styles/manage-my-events.css';
+import { API_BASE_URL } from '../config/env';
 
 interface EventItem {
   id: number;
@@ -28,7 +29,7 @@ function ManageMyEvents() {
       setLoading(true);
       try {
         const token = getAuthToken();
-        const response = await fetch('http://localhost:5001/api/organizers/events', {
+        const response = await fetch(`${API_BASE_URL}/api/organizers/events`, {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
         const data = await response.json();
@@ -56,7 +57,7 @@ function ManageMyEvents() {
 
     try {
       const token = getAuthToken();
-      const response = await fetch(`http://localhost:5001/api/events/${id}`, {
+      const response = await fetch(`${API_BASE_URL}/api/events/${id}`, {
         method: 'DELETE',
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });

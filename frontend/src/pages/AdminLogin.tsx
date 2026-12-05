@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { setAuthSession } from '../utils/auth';
+import { TwoFactorStep } from '../components/TwoFactorStep';
+import { API_BASE_URL } from '../config/env';
 
 const AdminLogin: React.FC = () => {
   const navigate = useNavigate();
@@ -9,6 +11,16 @@ const AdminLogin: React.FC = () => {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [challengeToken, setChallengeToken] = useState<string | null>(null);
+
+  const completeAdminLogin = (token: string, user: any) => {
+    if (user?.role !== 'admin') {
+      setErrorMsg('Access denied. Only administrators can log in here.');
+      return;
+    }
+    setAuthSession(token, user);
+    navigate('/admin');
+  };
 
   const handleAdminLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -22,7 +34,7 @@ const AdminLogin: React.FC = () => {
     setLoading(true);
 
     try {
-      const response = await fetch('http://localhost:5001/api/auth/login', {
+      const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -39,13 +51,12 @@ const AdminLogin: React.FC = () => {
         throw new Error(data.error || 'Invalid email or password.');
       }
 
-      if (data.user?.role !== 'admin') {
-        setErrorMsg('Access denied. Only administrators can log in here.');
+      if (data.requires2fa) {
+        setChallengeToken(data.challengeToken);
         return;
       }
 
-      setAuthSession(data.token, data.user);
-      navigate('/admin');
+      completeAdminLogin(data.token, data.user);
     } catch (err: any) {
       if (err.name === 'TypeError') {
         setErrorMsg('Cannot connect to the server. Please start your backend.');
@@ -77,6 +88,13 @@ const AdminLogin: React.FC = () => {
           </div>
         )}
 
+        {challengeToken ? (
+          <TwoFactorStep
+            challengeToken={challengeToken}
+            onVerified={(data) => completeAdminLogin(data.token, data.user)}
+            onCancel={() => setChallengeToken(null)}
+          />
+        ) : (
         <form onSubmit={handleAdminLogin}>
           <label>Admin Email</label>
           <input
@@ -100,6 +118,7 @@ const AdminLogin: React.FC = () => {
             {loading ? 'Verifying...' : 'Login as Admin'}
           </button>
         </form>
+        )}
 
         <p className="auth-switch">
           <Link to="/">Back to Home</Link>

@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import { getJwtSecret } from '../utils/jwtSecret';
 
 export interface AuthRequest extends Request {
   user?: {
@@ -18,10 +19,15 @@ export function authenticate(req: AuthRequest, res: Response, next: NextFunction
   }
 
   const token = authHeader.split(' ')[1];
-  const secret = process.env.JWT_SECRET || 'super_secret_eventify_jwt_key_2026';
+  const secret = getJwtSecret();
 
   try {
-    const decoded = jwt.verify(token, secret) as { userId: number; email: string; role: string };
+    const decoded = jwt.verify(token, secret) as { userId: number; email: string; role: string; purpose?: string };
+    // Two-factor challenge tokens are only valid for /2fa/verify-login, never as session tokens.
+    if (decoded.purpose === '2fa') {
+      res.status(401).json({ error: 'Invalid or expired token' });
+      return;
+    }
     req.user = decoded;
     next();
   } catch (err) {

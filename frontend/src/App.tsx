@@ -38,6 +38,11 @@ import OrganizerReports from './pages/OrganizerReports';
 import MyWishlist from './pages/MyWishlist';
 import ManageCancellations from './pages/ManageCancellations';
 import Reports from './pages/Reports';
+import AccountSecurity from './pages/AccountSecurity';
+import PrivacyPolicy from './pages/legal/PrivacyPolicy';
+import TermsOfService from './pages/legal/TermsOfService';
+import CookiePolicy from './pages/legal/CookiePolicy';
+import { CookieConsent } from './components/CookieConsent';
 
 export const App: React.FC = () => {
   const location = useLocation();
@@ -151,10 +156,16 @@ export const App: React.FC = () => {
           element={<ManageCancellations />} />
           <Route path="/admin/reports"
           element={<Reports />} />
+
+          <Route path="/account/security" element={<AccountSecurity />} />
+          <Route path="/privacy" element={<PrivacyPolicy />} />
+          <Route path="/terms" element={<TermsOfService />} />
+          <Route path="/cookies" element={<CookiePolicy />} />
         </Routes>
       </main>
 
       {!isDashboardRoute && <Footer />}
+      <CookieConsent />
     </div>
   );
 };

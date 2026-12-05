@@ -5,6 +5,7 @@ import {
   getAuthToken,
   isAuthenticatedUser,
 } from '../utils/auth';
+import { API_BASE_URL } from '../config/env';
 
 interface WishlistEvent {
   wishlist_id: number;
@@ -31,7 +32,7 @@ function MyWishlist() {
       const token = getAuthToken();
 
       const response = await fetch(
-        'http://localhost:5001/api/wishlist',
+        `${API_BASE_URL}/api/wishlist`,
         {
           headers: token
             ? { Authorization: `Bearer ${token}` }
@@ -77,7 +78,7 @@ function MyWishlist() {
       const token = getAuthToken();
 
       const response = await fetch(
-        `http://localhost:5001/api/wishlist/${eventId}`,
+        `${API_BASE_URL}/api/wishlist/${eventId}`,
         {
           method: 'DELETE',
           headers: token
@@ -173,7 +174,7 @@ function MyWishlist() {
                   <img
                     src={event.image_url.startsWith('http')
                       ? event.image_url
-                      : `http://localhost:5001${event.image_url}`}
+                      : `${API_BASE_URL}${event.image_url}`}
                     alt={event.title}
                     className="w-full h-44 object-cover rounded-2xl mb-5"
                   />

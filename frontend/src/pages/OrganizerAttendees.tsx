@@ -4,6 +4,7 @@ import OrganizerSidebar from '../components/OrganizerSidebar';
 import { getAuthToken } from '../utils/auth';
 import { parseEventifyQR } from '../utils/qr';
 import '../styles/organizer-attendees.css';
+import { API_BASE_URL } from '../config/env';
 
 interface Booking {
   bookingId?: string | number;
@@ -67,7 +68,7 @@ function OrganizerAttendees() {
       const token = getAuthToken();
 
       const response = await fetch(
-        'http://localhost:5001/api/organizers/bookings',
+        `${API_BASE_URL}/api/organizers/bookings`,
         {
           headers: token
             ? { Authorization: `Bearer ${token}` }
@@ -140,7 +141,7 @@ function OrganizerAttendees() {
       const token = getAuthToken();
 
       const response = await fetch(
-        'http://localhost:5001/api/checkin/verify',
+        `${API_BASE_URL}/api/checkin/verify`,
         {
           method: 'POST',
           headers: {

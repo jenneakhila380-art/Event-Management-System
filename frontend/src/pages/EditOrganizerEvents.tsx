@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import OrganizerSidebar from '../components/OrganizerSidebar';
 import { getAuthToken } from '../utils/auth';
 import '../styles/organizer-add-event.css';
+import { API_BASE_URL } from '../config/env';
 
 function EditOrganizerEvent() {
   const { eventId } = useParams();
@@ -25,7 +26,7 @@ function EditOrganizerEvent() {
   useEffect(() => {
     const loadEvent = async () => {
       try {
-        const response = await fetch(`http://localhost:5001/api/events/${eventId}`);
+        const response = await fetch(`${API_BASE_URL}/api/events/${eventId}`);
         if (!response.ok) {
           throw new Error('Event not found');
         }
@@ -69,7 +70,7 @@ function EditOrganizerEvent() {
 
     try {
       const token = getAuthToken();
-      const response = await fetch(`http://localhost:5001/api/events/${eventId}`, {
+      const response = await fetch(`${API_BASE_URL}/api/events/${eventId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

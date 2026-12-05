@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import OrganizerSidebar from '../components/OrganizerSidebar';
 import { getAuthToken } from '../utils/auth';
 import '../styles/organizer-add-event.css';
+import { API_BASE_URL } from '../config/env';
 
 interface Category {
   id: number;
@@ -21,7 +22,7 @@ interface SessionDraft {
   speaker_designation: string;
 }
 
-const API_URL = 'http://localhost:5001';
+const API_URL = API_BASE_URL;
 
 const emptySession: SessionDraft = {
   title: '',

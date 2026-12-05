@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { setAuthSession, loginAsGuest, loginWithGoogle } from '../utils/auth';
+import { setAuthSession, loginAsGuest } from '../utils/auth';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
+import { TwoFactorStep } from '../components/TwoFactorStep';
+import { API_BASE_URL } from '../config/env';
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -13,6 +16,14 @@ const Login: React.FC = () => {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [challengeToken, setChallengeToken] = useState<string | null>(null);
+
+  const finishLogin = (token: string, user: any) => {
+    setAuthSession(token, user);
+    localStorage.setItem('token', token);
+    localStorage.setItem('user', JSON.stringify(user));
+    navigate(redirectTo, { replace: true });
+  };
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -26,7 +37,7 @@ const Login: React.FC = () => {
     setLoading(true);
 
     try {
-      const response = await fetch('http://localhost:5001/api/auth/login', {
+      const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -43,12 +54,13 @@ const Login: React.FC = () => {
         throw new Error(data.error || 'Invalid email or password');
       }
 
-      // Save token and user in session (supports both keys for compatibility)
-      setAuthSession(data.token, data.user);
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('user', JSON.stringify(data.user));
+      if (data.requires2fa) {
+        setChallengeToken(data.challengeToken);
+        return;
+      }
 
-      navigate(redirectTo, { replace: true });
+      // Save token and user in session (supports both keys for compatibility)
+      finishLogin(data.token, data.user);
     } catch (err: any) {
       // Graceful offline fallback: if backend is unreachable, offer demo/guest login
       if (err.message?.includes('Failed to fetch') || err.name === 'TypeError') {
@@ -72,11 +84,6 @@ const Login: React.FC = () => {
 
   const handleGuestLogin = () => {
     loginAsGuest();
-    navigate('/events');
-  };
-
-  const handleGoogleLogin = () => {
-    loginWithGoogle();
     navigate('/events');
   };
 
@@ -114,6 +121,13 @@ const Login: React.FC = () => {
           </div>
         )}
 
+        {challengeToken ? (
+          <TwoFactorStep
+            challengeToken={challengeToken}
+            onVerified={(data) => finishLogin(data.token, data.user)}
+            onCancel={() => setChallengeToken(null)}
+          />
+        ) : (
         <form onSubmit={handleLogin}>
           <label>Email Address</label>
           <input
@@ -141,25 +155,22 @@ const Login: React.FC = () => {
             <span>OR</span>
           </div>
 
+          <GoogleSignInButton
+            onSuccess={() => navigate(redirectTo, { replace: true })}
+            onError={(msg) => setErrorMsg(msg)}
+            onTwoFactor={(token) => setChallengeToken(token)}
+          />
+
           <button
             type="button"
             className="google-login-btn"
-            style={{ marginBottom: '10px' }}
             onClick={handleGuestLogin}
           >
             <span className="material-symbols-outlined" style={{ fontSize: '19px' }}>person</span>
             Continue as Guest
           </button>
-
-          <button
-            type="button"
-            className="google-login-btn"
-            onClick={handleGoogleLogin}
-          >
-            <span className="google-icon">G</span>
-            Continue with Google
-          </button>
         </form>
+        )}
 
         <p className="auth-switch">
           Don't have an account? <Link to="/register" state={redirectState}>Register</Link>
