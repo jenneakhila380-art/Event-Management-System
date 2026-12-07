@@ -1,9 +1,24 @@
+import { API_BASE_URL } from '../config/env';
+
 export interface AuthUser {
   id: number;
   name: string;
   email: string;
   role: string;
 }
+
+export const isTokenExpired = (token: string): boolean => {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return true;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const payload = JSON.parse(atob(base64));
+    if (typeof payload.exp !== 'number') return false;
+    return Date.now() >= payload.exp * 1000;
+  } catch {
+    return true;
+  }
+};
 
 export const getAuthUser = (): AuthUser | null => {
   const userStr = localStorage.getItem('eventify_user');
@@ -31,6 +46,10 @@ export const isAuthenticatedUser = (): boolean => {
   ) {
     return false;
   }
+  if (isTokenExpired(token)) {
+    clearAuthSession();
+    return false;
+  }
   return true;
 };
 
@@ -56,4 +75,19 @@ export const clearAuthSession = () => {
   localStorage.removeItem('token');
   localStorage.removeItem('user');
   window.dispatchEvent(new Event('authChange'));
+};
+
+export const logoutSession = async () => {
+  const token = getAuthToken();
+  if (token && !token.endsWith('-mock-token') && token !== 'demo-offline-token') {
+    try {
+      await fetch(`${API_BASE_URL}/api/auth/logout`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    } catch {
+      // Ignore network errors on logout; clear local session regardless
+    }
+  }
+  clearAuthSession();
 };

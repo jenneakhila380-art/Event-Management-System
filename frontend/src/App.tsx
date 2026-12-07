@@ -1,5 +1,7 @@
-import React from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import { clearAuthSession, getAuthToken, getAuthUser, isAuthenticatedUser, setAuthSession } from './utils/auth';
+import { API_BASE_URL } from './config/env';
 
 import  Navbar  from './components/Navbar';
 import { Footer } from './components/Footer';
@@ -47,7 +49,53 @@ import { CookieConsent } from './components/CookieConsent';
 
 export const App: React.FC = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const isDashboardRoute = location.pathname.startsWith('/admin') || location.pathname.startsWith('/organizer/');
+
+  useEffect(() => {
+    const verifySession = async () => {
+      if (!isAuthenticatedUser()) return;
+      const token = getAuthToken();
+      if (!token) return;
+
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/auth/me`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.status === 401) {
+          clearAuthSession();
+          const protectedPrefixes = ['/book-ticket', '/payment', '/my-bookings', '/booking-confirmation', '/my-wishlist', '/become-organizer', '/account/security', '/admin', '/organizer'];
+          if (protectedPrefixes.some((p) => location.pathname.startsWith(p))) {
+            navigate(location.pathname.startsWith('/admin') ? '/admin-login' : '/login', {
+              replace: true,
+              state: { from: location.pathname, message: 'Your session has expired or was signed out. Please log in again.' },
+            });
+          }
+          return;
+        }
+        if (res.ok) {
+          const data = await res.json();
+          if (data.user && JSON.stringify(getAuthUser()) !== JSON.stringify(data.user)) {
+            setAuthSession(token, data.user);
+          }
+        }
+      } catch {
+        // Ignore transient network errors
+      }
+    };
+
+    verifySession();
+  }, [location.pathname, navigate]);
+
+  useEffect(() => {
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === 'eventify_token' || e.key === 'eventify_user') {
+        window.dispatchEvent(new Event('authChange'));
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
 
   return (
     <div className="app-container">

@@ -27,6 +27,32 @@ function publicUser(row: any) {
   };
 }
 
+async function createUserSession(
+  user: { id: number; email: string; role: string },
+  req: Request
+): Promise<string> {
+  const sessionId = crypto.randomUUID();
+  const userAgent = (req.headers['user-agent'] || 'Unknown device').slice(0, 500);
+  const forwarded = req.headers['x-forwarded-for'];
+  const ipAddress = (
+    Array.isArray(forwarded) ? forwarded[0] : forwarded?.split(',')[0] || req.ip || ''
+  )
+    .trim()
+    .slice(0, 100);
+
+  await query(
+    `INSERT INTO user_sessions (id, user_id, user_agent, ip_address, expires_at)
+     VALUES ($1, $2, $3, $4, NOW() + INTERVAL '7 days')`,
+    [sessionId, user.id, userAgent, ipAddress || null]
+  );
+
+  return jwt.sign(
+    { userId: user.id, email: user.email, role: user.role, sessionId },
+    JWT_SECRET(),
+    { expiresIn: '7d' }
+  );
+}
+
 // POST /api/auth/signup
 router.post('/signup', async (req: Request, res: Response): Promise<void> => {
   try {
@@ -59,8 +85,7 @@ router.post('/signup', async (req: Request, res: Response): Promise<void> => {
     );
 
     const user = insertResult.rows[0];
-    const secret = getJwtSecret();
-    const token = jwt.sign({ userId: user.id, email: user.email, role: user.role }, secret, { expiresIn: '7d' });
+    const token = await createUserSession(user, req);
 
     res.status(201).json({
       message: 'User registered successfully',
@@ -104,8 +129,7 @@ router.post('/login', async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    const secret = JWT_SECRET();
-    const token = jwt.sign({ userId: user.id, email: user.email, role: user.role }, secret, { expiresIn: '7d' });
+    const token = await createUserSession(user, req);
 
     res.json({
       message: 'Login successful',
@@ -192,8 +216,7 @@ router.post('/google', async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    const secret = JWT_SECRET();
-    const token = jwt.sign({ userId: user.id, email: user.email, role: user.role }, secret, { expiresIn: '7d' });
+    const token = await createUserSession(user, req);
 
     res.json({
       message: 'Google sign-in successful',
@@ -242,7 +265,7 @@ router.post('/2fa/verify-login', async (req: Request, res: Response): Promise<vo
       return;
     }
 
-    const token = jwt.sign({ userId: user.id, email: user.email, role: user.role }, JWT_SECRET(), { expiresIn: '7d' });
+    const token = await createUserSession(user, req);
     res.json({ message: 'Login successful', user: publicUser(user), token });
   } catch (err: any) {
     console.error('2FA verify-login error:', err);
@@ -343,6 +366,87 @@ router.post('/2fa/disable', authenticate, async (req: AuthRequest, res: Response
   }
 });
 
+// POST /api/auth/logout (Protected) - revoke current session
+router.post('/logout', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    if (req.user?.sessionId) {
+      await query(
+        'UPDATE user_sessions SET revoked_at = NOW() WHERE id = $1 AND user_id = $2',
+        [req.user.sessionId, req.user.userId]
+      );
+    }
+    res.json({ message: 'Signed out successfully.' });
+  } catch (err: any) {
+    console.error('Logout error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// POST /api/auth/logout-all (Protected) - revoke all other active sessions (or all if includeCurrent=true)
+router.post('/logout-all', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const includeCurrent = req.body?.includeCurrent === true;
+    if (includeCurrent || !req.user?.sessionId) {
+      await query(
+        'UPDATE user_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL',
+        [req.user?.userId]
+      );
+    } else {
+      await query(
+        'UPDATE user_sessions SET revoked_at = NOW() WHERE user_id = $1 AND id <> $2 AND revoked_at IS NULL',
+        [req.user?.userId, req.user.sessionId]
+      );
+    }
+    res.json({ message: includeCurrent ? 'Signed out from all devices.' : 'Signed out from all other devices.' });
+  } catch (err: any) {
+    console.error('Logout-all error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// GET /api/auth/sessions (Protected) - list active sessions for the current user
+router.get('/sessions', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const result = await query(
+      `SELECT id, user_agent, ip_address, created_at, last_active_at, expires_at
+       FROM user_sessions
+       WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > NOW()
+       ORDER BY last_active_at DESC`,
+      [req.user?.userId]
+    );
+    const sessions = result.rows.map((row: any) => ({
+      ...row,
+      isCurrent: row.id === req.user?.sessionId
+    }));
+    res.json({ sessions });
+  } catch (err: any) {
+    console.error('List sessions error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// DELETE /api/auth/sessions/:sessionId (Protected) - revoke a specific session
+router.delete('/sessions/:sessionId', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { sessionId } = req.params;
+    const result = await query(
+      `UPDATE user_sessions
+       SET revoked_at = NOW()
+       WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL
+       RETURNING id`,
+      [sessionId, req.user?.userId]
+    );
+    if (result.rows.length === 0) {
+      res.status(404).json({ error: 'Session not found or already revoked.' });
+      return;
+    }
+    res.json({ message: 'Session revoked.', revokedCurrent: sessionId === req.user?.sessionId });
+  } catch (err: any) {
+    console.error('Revoke session error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // GET /api/auth/me (Protected)
 router.get('/me', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
   try {
@@ -356,7 +460,7 @@ router.get('/me', authenticate, async (req: AuthRequest, res: Response): Promise
       return;
     }
 
-    res.json({ user: userResult.rows[0] });
+    res.json({ user: userResult.rows[0], sessionId: req.user?.sessionId || null });
   } catch (err: any) {
     res.status(500).json({ error: 'Internal server error' });
   }
