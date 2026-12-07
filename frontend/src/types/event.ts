@@ -8,4 +8,5 @@ export interface EventItem {
   is_featured?: boolean;
   description?: string;
   imageClass?: string;
+  total_tickets?: number;
 }

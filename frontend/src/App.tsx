@@ -3,6 +3,7 @@ import { Routes, Route, useLocation } from 'react-router-dom';
 
 import  Navbar  from './components/Navbar';
 import { Footer } from './components/Footer';
+import { ProtectedRoute } from './components/ProtectedRoute';
 
 import { Home } from './pages/Home';
 import { ExploreEvents } from './pages/ExploreEvents';
@@ -68,38 +69,38 @@ export const App: React.FC = () => {
 
           <Route
             path="/book-ticket/:eventId"
-            element={<BookTicket />}
+            element={<ProtectedRoute><BookTicket /></ProtectedRoute>}
           />
 
-          <Route path="/payment" element={<Payment />} />
-          <Route path="/my-bookings" element={<MyBookings />} />
+          <Route path="/payment" element={<ProtectedRoute><Payment /></ProtectedRoute>} />
+          <Route path="/my-bookings" element={<ProtectedRoute><MyBookings /></ProtectedRoute>} />
 
           <Route
             path="/booking-confirmation"
-            element={<BookingConfirmation />}
+            element={<ProtectedRoute><BookingConfirmation /></ProtectedRoute>}
           />
 
           {/* Admin Dashboard */}
-          <Route path="/admin" element={<AdminDashboard />} />
-          <Route path="/admin/add-event" element={<AddEvent />} />
+          <Route path="/admin" element={<ProtectedRoute allowedRoles={['admin']}><AdminDashboard /></ProtectedRoute>} />
+          <Route path="/admin/add-event" element={<ProtectedRoute allowedRoles={['admin']}><AddEvent /></ProtectedRoute>} />
 
-          <Route path="/admin/users" element={<ManageUsers />} />
-          <Route path="/admin/manage-users" element={<ManageUsers />} />
+          <Route path="/admin/users" element={<ProtectedRoute allowedRoles={['admin']}><ManageUsers /></ProtectedRoute>} />
+          <Route path="/admin/manage-users" element={<ProtectedRoute allowedRoles={['admin']}><ManageUsers /></ProtectedRoute>} />
 
-          <Route path="/admin/events" element={<ManageEvents />} />
-          <Route path="/admin/manage-events" element={<ManageEvents />} />
+          <Route path="/admin/events" element={<ProtectedRoute allowedRoles={['admin']}><ManageEvents /></ProtectedRoute>} />
+          <Route path="/admin/manage-events" element={<ProtectedRoute allowedRoles={['admin']}><ManageEvents /></ProtectedRoute>} />
 
-          <Route path="/admin/organizers" element={<ManageOrganizers />} />
-          <Route path="/admin/manage-organizers" element={<ManageOrganizers />} />
+          <Route path="/admin/organizers" element={<ProtectedRoute allowedRoles={['admin']}><ManageOrganizers /></ProtectedRoute>} />
+          <Route path="/admin/manage-organizers" element={<ProtectedRoute allowedRoles={['admin']}><ManageOrganizers /></ProtectedRoute>} />
 
-          <Route path="/admin/categories" element={<ManageCategories />} />
-          <Route path="/admin/manage-categories" element={<ManageCategories />} />
+          <Route path="/admin/categories" element={<ProtectedRoute allowedRoles={['admin']}><ManageCategories /></ProtectedRoute>} />
+          <Route path="/admin/manage-categories" element={<ProtectedRoute allowedRoles={['admin']}><ManageCategories /></ProtectedRoute>} />
 
-          <Route path="/admin/payments" element={<ManagePayments />} />
-          <Route path="/admin/manage-payments" element={<ManagePayments />} />
+          <Route path="/admin/payments" element={<ProtectedRoute allowedRoles={['admin']}><ManagePayments /></ProtectedRoute>} />
+          <Route path="/admin/manage-payments" element={<ProtectedRoute allowedRoles={['admin']}><ManagePayments /></ProtectedRoute>} />
 
-          <Route path="/admin/reports" element={<Reports />} />
-          <Route path="/admin/reported-content" element={<ReportedContent />} />
+          <Route path="/admin/reports" element={<ProtectedRoute allowedRoles={['admin']}><Reports /></ProtectedRoute>} />
+          <Route path="/admin/reported-content" element={<ProtectedRoute allowedRoles={['admin']}><ReportedContent /></ProtectedRoute>} />
 
           {/* Organizer Pages */}
           <Route
@@ -109,55 +110,53 @@ export const App: React.FC = () => {
 
           <Route
             path="/become-organizer"
-            element={<BecomeOrganizer />}
+            element={<ProtectedRoute><BecomeOrganizer /></ProtectedRoute>}
           />
 
           <Route
             path="/organizer/dashboard"
-            element={<OrganizerDashboard />}
+            element={<ProtectedRoute allowedRoles={['organizer', 'admin']}><OrganizerDashboard /></ProtectedRoute>}
           />
 
           <Route
             path="/organizer/add-event"
-            element={<OrganizerAddEvent />}
+            element={<ProtectedRoute allowedRoles={['organizer', 'admin']}><OrganizerAddEvent /></ProtectedRoute>}
           />
 
           <Route
             path="/organizer/events"
-            element={<ManageMyEvents />}
+            element={<ProtectedRoute allowedRoles={['organizer', 'admin']}><ManageMyEvents /></ProtectedRoute>}
           />
 
           <Route
             path="/organizer/edit-event/:eventId"
-            element={<EditOrganizerEvent />}
+            element={<ProtectedRoute allowedRoles={['organizer', 'admin']}><EditOrganizerEvent /></ProtectedRoute>}
           />
 
           <Route
             path="/organizer/attendees"
-            element={<OrganizerAttendees />}
+            element={<ProtectedRoute allowedRoles={['organizer', 'admin']}><OrganizerAttendees /></ProtectedRoute>}
           />
 
           <Route
             path="/organizer/bookings"
-            element={<OrganizerBookings />}
+            element={<ProtectedRoute allowedRoles={['organizer', 'admin']}><OrganizerBookings /></ProtectedRoute>}
           />
 
           <Route
             path="/organizer/reports"
-            element={<OrganizerReports />}
+            element={<ProtectedRoute allowedRoles={['organizer', 'admin']}><OrganizerReports /></ProtectedRoute>}
           />
           <Route path="/admin-login"
           element={<AdminLogin />} />
           <Route path="/admin/qr-scanner"
-          element={<AdminQRScanner />} />
+          element={<ProtectedRoute allowedRoles={['admin']}><AdminQRScanner /></ProtectedRoute>} />
           <Route path="/my-wishlist"
-          element={<MyWishlist />} />
+          element={<ProtectedRoute><MyWishlist /></ProtectedRoute>} />
           <Route path="/admin/cancellations"
-          element={<ManageCancellations />} />
-          <Route path="/admin/reports"
-          element={<Reports />} />
+          element={<ProtectedRoute allowedRoles={['admin']}><ManageCancellations /></ProtectedRoute>} />
 
-          <Route path="/account/security" element={<AccountSecurity />} />
+          <Route path="/account/security" element={<ProtectedRoute><AccountSecurity /></ProtectedRoute>} />
           <Route path="/privacy" element={<PrivacyPolicy />} />
           <Route path="/terms" element={<TermsOfService />} />
           <Route path="/cookies" element={<CookiePolicy />} />

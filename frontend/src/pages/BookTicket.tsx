@@ -338,58 +338,82 @@ function BookTicket() {
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-outline uppercase tracking-wider mb-2">
-                  Number of Tickets
-                </label>
+              {(() => {
+                const availableTickets =
+                  event.total_tickets !== undefined && event.total_tickets !== null
+                    ? Number(event.total_tickets)
+                    : null;
+                const isSoldOut = availableTickets !== null && availableTickets <= 0;
+                const maxSelectable = availableTickets !== null ? Math.min(10, Math.max(1, availableTickets)) : 10;
 
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                    className="w-10 h-10 rounded-xl bg-surface-container-high border border-outline/15 flex items-center justify-center text-lg font-bold hover:bg-surface-container-highest transition-colors text-on-surface"
-                  >
-                    -
-                  </button>
+                return (
+                  <>
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <label className="block text-xs font-semibold text-outline uppercase tracking-wider">
+                          Number of Tickets
+                        </label>
+                        {availableTickets !== null && (
+                          <span className={`text-xs font-semibold ${isSoldOut ? 'text-error' : 'text-outline'}`}>
+                            {isSoldOut ? 'Sold Out' : `${availableTickets} seat${availableTickets === 1 ? '' : 's'} remaining`}
+                          </span>
+                        )}
+                      </div>
 
-                  <span className="w-12 text-center font-display font-bold text-lg text-on-surface">
-                    {quantity}
-                  </span>
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          disabled={isSoldOut}
+                          onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                          className="w-10 h-10 rounded-xl bg-surface-container-high border border-outline/15 flex items-center justify-center text-lg font-bold hover:bg-surface-container-highest transition-colors text-on-surface disabled:opacity-50"
+                        >
+                          -
+                        </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setQuantity(Math.min(10, quantity + 1))}
-                    className="w-10 h-10 rounded-xl bg-surface-container-high border border-outline/15 flex items-center justify-center text-lg font-bold hover:bg-surface-container-highest transition-colors text-on-surface"
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
+                        <span className="w-12 text-center font-display font-bold text-lg text-on-surface">
+                          {quantity}
+                        </span>
 
-              {/* Total and Submit */}
-              <div className="pt-6 border-t border-outline/15 flex items-center justify-between">
-                <div>
-                  <span className="text-xs text-outline">
-                    Total Amount:
-                  </span>
+                        <button
+                          type="button"
+                          disabled={isSoldOut || quantity >= maxSelectable}
+                          onClick={() => setQuantity(Math.min(maxSelectable, quantity + 1))}
+                          className="w-10 h-10 rounded-xl bg-surface-container-high border border-outline/15 flex items-center justify-center text-lg font-bold hover:bg-surface-container-highest transition-colors text-on-surface disabled:opacity-50"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
 
-                  <p className="text-xl font-bold text-tertiary">
-                    {totalPrice === 0 ? 'Free' : `₹${totalPrice}`}
-                  </p>
-                </div>
+                    {/* Total and Submit */}
+                    <div className="pt-6 border-t border-outline/15 flex items-center justify-between">
+                      <div>
+                        <span className="text-xs text-outline">
+                          Total Amount:
+                        </span>
 
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary-container font-bold text-sm shadow-[0_0_20px_rgba(160,120,255,0.4)] hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
-                >
-                  {submitting
-                    ? 'Processing...'
-                    : totalPrice > 0
-                    ? `Proceed to Payment (₹${totalPrice})`
-                    : 'Confirm Reservation'}
-                </button>
-              </div>
+                        <p className="text-xl font-bold text-tertiary">
+                          {totalPrice === 0 ? 'Free' : `₹${totalPrice}`}
+                        </p>
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={submitting || isSoldOut}
+                        className="px-6 py-3 rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary-container font-bold text-sm shadow-[0_0_20px_rgba(160,120,255,0.4)] hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50"
+                      >
+                        {isSoldOut
+                          ? 'Sold Out'
+                          : submitting
+                          ? 'Processing...'
+                          : totalPrice > 0
+                          ? `Proceed to Payment (₹${totalPrice})`
+                          : 'Confirm Reservation'}
+                      </button>
+                    </div>
+                  </>
+                );
+              })()}
             </form>
           </div>
         </div>

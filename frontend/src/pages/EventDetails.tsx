@@ -936,21 +936,53 @@ const handleFeedbackSubmit = async (
                   </span>
                 </div>
 
+                {event.total_tickets !== undefined && event.total_tickets !== null && (
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-2">
+                      <span className="material-symbols-outlined text-sm text-outline">
+                        confirmation_number
+                      </span>
+                      Availability
+                    </span>
+
+                    <span className={`font-semibold ${Number(event.total_tickets) <= 0 ? 'text-error' : 'text-tertiary'}`}>
+                      {Number(event.total_tickets) <= 0
+                        ? 'Sold Out'
+                        : `${Number(event.total_tickets)} seats left`}
+                    </span>
+                  </div>
+                )}
+
               </div>
 
-              <button
-                onClick={handleReserveClick}
-                disabled={!validPrice}
-                className="w-full mt-6 py-3.5 rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary-container font-bold text-sm shadow-[0_0_20px_rgba(160,120,255,0.35)] hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <span>
-                  {loggedIn ? 'Reserve Tickets' : 'Sign in to Book Tickets'}
-                </span>
+              {(() => {
+                const isSoldOut =
+                  event.total_tickets !== undefined &&
+                  event.total_tickets !== null &&
+                  Number(event.total_tickets) <= 0;
 
-                <span className="material-symbols-outlined text-sm">
-                  {loggedIn ? 'arrow_forward' : 'login'}
-                </span>
-              </button>
+                return (
+                  <button
+                    onClick={handleReserveClick}
+                    disabled={!validPrice || isSoldOut}
+                    className="w-full mt-6 py-3.5 rounded-xl bg-gradient-to-r from-primary-container to-secondary text-on-primary-container font-bold text-sm shadow-[0_0_20px_rgba(160,120,255,0.35)] hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <span>
+                      {isSoldOut
+                        ? 'Sold Out'
+                        : loggedIn
+                        ? 'Reserve Tickets'
+                        : 'Sign in to Book Tickets'}
+                    </span>
+
+                    {!isSoldOut && (
+                      <span className="material-symbols-outlined text-sm">
+                        {loggedIn ? 'arrow_forward' : 'login'}
+                      </span>
+                    )}
+                  </button>
+                );
+              })()}
 
               <div className="mt-4 pt-4 border-t border-outline/10 flex items-center justify-center gap-4 text-[11px] text-outline">
 

@@ -57,6 +57,26 @@ router.post('/', authenticate, async (req: AuthRequest, res: Response): Promise<
     const finalPrice = unitPrice * ticketQuantity;
     const isFree = finalPrice === 0;
 
+    // Atomically reserve tickets from event capacity
+    const seatUpdate = await query(
+      `UPDATE events
+       SET total_tickets = COALESCE(total_tickets, 100) - $1
+       WHERE id = $2 AND COALESCE(total_tickets, 100) >= $1
+       RETURNING total_tickets`,
+      [ticketQuantity, event_id]
+    );
+
+    if (seatUpdate.rows.length === 0) {
+      const remaining = Number(event.total_tickets ?? 0);
+      res.status(409).json({
+        error:
+          remaining <= 0
+            ? 'Sorry, this event is sold out.'
+            : `Only ${remaining} ticket(s) remaining for this event.`,
+      });
+      return;
+    }
+
     const paymentStatus = isFree ? 'Completed' : 'Pending';
     const paymentMethod = isFree ? 'Free' : null;
     const transactionId = isFree
@@ -284,6 +304,16 @@ router.delete(
       );
 
       const updatedBooking = updateResult.rows[0];
+
+      // Restore seats to event inventory when cancelled immediately
+      if (!isPaid && booking.quantity) {
+        await query(
+          `UPDATE events
+           SET total_tickets = COALESCE(total_tickets, 0) + $1
+           WHERE id = $2`,
+          [Number(booking.quantity), booking.event_id]
+        );
+      }
 
       // Create cancellation notification
       try {
